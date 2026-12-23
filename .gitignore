@@ -1,0 +1,36 @@
+# Private: never published
+.local/
+.holo/
+reference/
+*.holo.json
+
+# Photos and videos straight from a camera
+*.HEIC
+*.heic
+*.MOV
+*.mov
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Built and cached
+node_modules/
+dist/
+.cache/
+__pycache__/
+*.tsbuildinfo
+*.log
+.DS_Store
+
+# Tools' own folders
+.claude/
+.codex/
+.cursor/
+
+# Songs as built, their cues and the build's own notes (big, and made again from private sources):
+# the walk carries MP3s of them, in public/audio
+assets/music/

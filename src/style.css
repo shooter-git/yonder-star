@@ -1,0 +1,1007 @@
+:root {
+  --ys-ink: #f7f2ea;
+  --ys-dim: rgba(240, 236, 246, 0.74);
+  --ys-glass: rgba(14, 13, 30, 0.44);
+  --ys-edge: rgba(255, 218, 160, 0.38);
+  --ys-glow: rgba(255, 190, 96, 0.55);
+  --ys-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --ys-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #05050c;
+  color: var(--ys-ink);
+  font: 16px / 1.45 var(--ys-sans);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.ys-ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.ys-ui button {
+  pointer-events: auto;
+  font: inherit;
+  color: inherit;
+}
+
+/* Opening title. */
+.ys-title {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  /* The night shows through: a soft shade behind the words (so they read over a bright sky),
+     darker toward the corners, the top and the ground. */
+  background:
+    radial-gradient(ellipse 52% 34% at 50% 46%, rgba(6, 6, 18, 0.3), rgba(6, 6, 18, 0) 100%),
+    radial-gradient(ellipse 115% 95% at 50% 42%, rgba(4, 4, 14, 0) 50%, rgba(4, 4, 14, 0.45) 100%),
+    linear-gradient(to bottom, rgba(4, 4, 14, 0.18), rgba(4, 4, 14, 0) 22%, rgba(4, 4, 14, 0) 70%, rgba(4, 4, 14, 0.42));
+  opacity: 0;
+  transition: opacity 1.4s ease;
+  isolation: isolate;
+  overflow: hidden;
+}
+/* The solid night the title sits on while everything loads; it fades away to show the world. */
+.ys-title::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(ellipse at 50% 60%, #14122c, #080814 70%);
+  opacity: 0;
+  transition: opacity 2s ease;
+  pointer-events: none;
+}
+.ys-title.ys-cover::before {
+  opacity: 1;
+  transition: none;
+}
+.ys-title.ys-cover {
+  opacity: 1;
+  transition: none;
+}
+.ys-title.ys-show {
+  opacity: 1;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.ys-title.ys-gone {
+  opacity: 0;
+  transition-duration: 1.5s;
+}
+.ys-title-inner {
+  text-align: center;
+  max-width: 40rem;
+}
+.ys-kicker {
+  margin: 0;
+  text-wrap: balance;
+  /* Centred: the letter-spacing trails the last letter, so the same space leads the first. */
+  padding-left: 0.3em;
+  font: 400 clamp(0.7rem, 2.6vw, 0.86rem) / 1.4 var(--ys-serif);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(255, 228, 196, 0.78);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
+}
+/* The name, lit like the Star: white at the top, warming to pale gold, with a soft glow
+   behind the letters that flickers now and then. */
+.ys-title h1 {
+  position: relative;
+  /* Its own layer, so the glow (z-index -1) always stays behind the letters. */
+  isolation: isolate;
+  margin: 0.2em 0 0.16em;
+  font: 400 clamp(2.6rem, 10vw, 5.1rem) / 1.02 var(--ys-serif);
+  letter-spacing: 0.012em;
+  color: #fff1dc;
+}
+.ys-name {
+  background: linear-gradient(180deg, #ffffff 10%, #fff0cf 50%, #f8c877 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.ys-name-glow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  color: rgb(255, 176, 74);
+  -webkit-text-fill-color: rgb(255, 176, 74);
+  filter: blur(16px);
+  opacity: 0.6;
+  animation: ys-candle 6s ease-in-out infinite;
+  will-change: opacity;
+  pointer-events: none;
+}
+@keyframes ys-candle {
+  0%,
+  100% {
+    opacity: 0.58;
+  }
+  17% {
+    opacity: 0.7;
+  }
+  29% {
+    opacity: 0.5;
+  }
+  48% {
+    opacity: 0.72;
+  }
+  66% {
+    opacity: 0.6;
+  }
+  83% {
+    opacity: 0.68;
+  }
+}
+/* A thin rule of light under the name, fading out at both ends. */
+.ys-flourish {
+  display: flex;
+  width: min(17rem, 62vw);
+  margin: calc(0.15em + 6px) auto calc(1.7em + 6px);
+}
+.ys-flourish i {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, rgba(255, 200, 140, 0), rgba(255, 200, 140, 0.65) 50%, rgba(255, 200, 140, 0));
+}
+.ys-loading {
+  margin: 0;
+  font: italic 400 1rem / 1.3 var(--ys-serif);
+  color: var(--ys-dim);
+}
+/* Loading: a thin line of light filling under the words. */
+.ys-progress {
+  width: min(11rem, 46vw);
+  height: 1px;
+  margin: 1em auto 0;
+  background: rgba(255, 200, 140, 0.16);
+}
+.ys-progress i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, rgba(255, 170, 90, 0.35), #ffd9a0);
+  box-shadow: 0 0 8px rgba(255, 160, 70, 0.8);
+  transform: scaleX(0.04);
+  transform-origin: left;
+  transition: transform 0.9s ease;
+}
+/* The words arrive one after another out of the dark: the line above, the name, the flame, and
+   then whatever is asked of you (it fades in afresh each time it changes). */
+.ys-title .ys-kicker,
+.ys-title h1,
+.ys-title .ys-flourish,
+.ys-actions > * {
+  animation: ys-arrive 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.ys-title h1 {
+  animation-delay: 0.25s;
+}
+.ys-title .ys-flourish {
+  animation-delay: 0.6s;
+}
+.ys-actions > * {
+  animation-delay: 0.2s;
+}
+.ys-actions > * + * {
+  animation-delay: 0.5s;
+}
+@keyframes ys-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.ys-begin {
+  pointer-events: auto;
+  min-height: 52px;
+  padding: 0 2em;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 200, 140, 0.5);
+  background: linear-gradient(180deg, rgba(66, 50, 60, 0.55), rgba(22, 18, 44, 0.6));
+  font: 500 1.05rem / 1 var(--ys-serif) !important;
+  letter-spacing: 0.05em;
+  color: #fff3e2 !important;
+  cursor: pointer;
+  box-shadow: 0 0 30px rgba(255, 140, 50, 0.25), inset 0 1px 0 rgba(255, 220, 170, 0.18), inset 0 0 14px rgba(255, 170, 90, 0.12);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: box-shadow 0.4s ease, border-color 0.4s ease;
+}
+.ys-begin:hover,
+.ys-begin:focus-visible {
+  border-color: rgba(255, 210, 160, 0.8);
+  box-shadow: 0 0 46px rgba(255, 150, 60, 0.45), inset 0 1px 0 rgba(255, 220, 170, 0.25), inset 0 0 16px rgba(255, 170, 90, 0.25);
+  outline: none;
+}
+/* The first tap's invitation breathes gently until it's taken. */
+.ys-listen {
+  animation: ys-arrive 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s both, ys-breathe 2.8s ease-in-out 2s infinite;
+}
+@keyframes ys-breathe {
+  50% {
+    box-shadow: 0 0 34px rgba(255, 170, 90, 0.5), inset 0 1px 0 rgba(255, 220, 170, 0.18), inset 0 0 14px rgba(255, 170, 90, 0.2);
+  }
+}
+.ys-small {
+  margin: 1.1em 0 0;
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+  color: var(--ys-dim);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+}
+/* A phone held upright: the line above the name keeps to one or two tidy lines. */
+@media (max-width: 440px) {
+  .ys-kicker {
+    letter-spacing: 0.18em;
+    padding-left: 0.18em;
+  }
+}
+/* Lights drifting down through the title (see motes() in src/engine/ui.ts). */
+.ys-motes {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ys-motes i {
+  position: absolute;
+  left: var(--x);
+  top: -10px;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff3cf 0%, #ffb257 42%, rgba(255, 120, 40, 0) 72%);
+  opacity: 0;
+  animation: ys-spark var(--dur) linear var(--delay) infinite;
+  will-change: transform, opacity;
+}
+@keyframes ys-spark {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.85;
+  }
+  45% {
+    transform: translate3d(calc(var(--drift) * 0.35 + 1.2vw), 42vh, 0) scale(0.9);
+  }
+  70% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(var(--drift), 96vh, 0) scale(0.45);
+    opacity: 0;
+  }
+}
+
+/* Chapter cards. */
+.ys-card {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  transform: translate(-50%, 0.6rem);
+  width: min(90vw, 36rem);
+  text-align: center;
+  opacity: 0;
+  transition: opacity 1.6s ease, transform 2.4s ease;
+}
+.ys-card.ys-show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.ys-numeral {
+  margin: 0;
+  font: 400 0.95rem / 1 var(--ys-serif);
+  letter-spacing: 0.4em;
+  color: var(--ys-dim);
+}
+.ys-card h2 {
+  margin: 0.35em 0 0.25em;
+  font: 400 clamp(1.8rem, 7vw, 3rem) / 1.05 var(--ys-serif);
+  text-shadow: 0 0 22px var(--ys-glow), 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+.ys-sub {
+  margin: 0;
+  font: italic 400 clamp(0.95rem, 3.4vw, 1.1rem) / 1.3 var(--ys-serif);
+  color: var(--ys-dim);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
+}
+
+/* A line of story, low in the frame. */
+.ys-line {
+  position: absolute;
+  left: 50%;
+  bottom: calc(150px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(86vw, 34rem);
+  margin: 0;
+  text-align: center;
+  font: italic 400 clamp(1.05rem, 3.8vw, 1.3rem) / 1.35 var(--ys-serif);
+  text-shadow: 0 0 14px rgba(0, 0, 0, 0.9), 0 0 3px rgba(0, 0, 0, 0.8);
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+.ys-line.ys-show {
+  opacity: 1;
+}
+
+.ys-hint {
+  position: absolute;
+  left: 50%;
+  top: calc(18px + env(safe-area-inset-top));
+  transform: translateX(-50%);
+  max-width: calc(100vw - 150px);
+  margin: 0;
+  padding: 0.5em 1em;
+  border-radius: 999px;
+  background: var(--ys-glass);
+  font-size: 0.85rem;
+  color: var(--ys-dim);
+  text-align: center;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.ys-hint.ys-show {
+  opacity: 1;
+}
+
+/* Controls: bottom-right on touch (the SDK's joystick is bottom-left), and on desktop. */
+.ys-controls {
+  position: absolute;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  display: flex;
+  gap: 10px;
+}
+.ys-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-width: 44px;
+  min-height: 48px;
+  padding: 0 1.1em;
+  border-radius: 999px;
+  border: 1px solid var(--ys-edge);
+  background: var(--ys-glass);
+  font: 500 0.95rem / 1 var(--ys-sans);
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+.ys-button.ys-on {
+  background: rgba(108, 78, 40, 0.6);
+  box-shadow: 0 0 22px rgba(255, 140, 50, 0.45);
+}
+.ys-button:focus-visible {
+  outline: 2px solid rgba(255, 200, 140, 0.9);
+  outline-offset: 2px;
+}
+.ys-round {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  right: calc(12px + env(safe-area-inset-right));
+  width: 48px;
+  padding: 0;
+  justify-content: center;
+}
+.ys-ico {
+  display: inline-flex;
+}
+
+.ys-menu {
+  position: absolute;
+  top: calc(68px + env(safe-area-inset-top));
+  right: calc(12px + env(safe-area-inset-right));
+  width: min(300px, calc(100vw - 90px));
+  /* From under its button to just above the bottom edge (and the home indicator), scrolling. */
+  max-height: calc(100% - 84px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
+  border-radius: 18px;
+  border: 1px solid var(--ys-edge);
+  background: rgba(11, 10, 24, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  pointer-events: auto;
+}
+.ys-menu-title {
+  margin: 4px 8px 8px;
+  font: 400 0.8rem / 1 var(--ys-serif);
+  letter-spacing: 0.3em;
+  /* Centred: the letter-spacing trails the last letter, so the same space leads the first. */
+  padding-left: 0.3em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--ys-dim);
+}
+/* Each row's numeral and name sit together in the middle of the row. */
+.ys-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8em;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  text-align: center;
+  font: 400 1rem / 1.2 var(--ys-serif) !important;
+  cursor: pointer;
+}
+.ys-menu-item:hover:not(:disabled),
+.ys-menu-item:focus-visible {
+  background: rgba(255, 160, 80, 0.14);
+  outline: none;
+}
+.ys-menu-item:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ys-menu-num {
+  color: var(--ys-dim);
+  font-size: 0.85rem;
+  letter-spacing: 0.1em;
+}
+
+/* A phone held upright: a sheet across the screen under its button, not a narrow column. */
+@media (orientation: portrait) and (max-width: 560px) {
+  .ys-menu {
+    left: calc(12px + env(safe-area-inset-left));
+    width: auto;
+  }
+  .ys-menu-item {
+    min-height: 44px;
+  }
+}
+/* With the menu open you're not walking: the joystick and the walk button step aside. */
+html.ys-menu-open .ys-controls,
+html.ys-menu-open .ats-touch {
+  visibility: hidden;
+}
+
+/* The settings, under the chapters: two sound levels and a way back to the mix as made. */
+.ys-settings-wrap {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 196, 120, 0.22);
+}
+.ys-menu-settings .ys-menu-num {
+  display: inline-flex;
+}
+.ys-settings {
+  padding: 2px 10px 8px;
+}
+.ys-settings-title {
+  margin: 8px 0 2px;
+  font: 400 0.75rem / 1 var(--ys-serif);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--ys-dim);
+}
+.ys-slider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  column-gap: 10px;
+  margin-top: 10px;
+}
+.ys-slider label {
+  font: 400 1rem / 1.2 var(--ys-serif);
+}
+.ys-slider output {
+  min-width: 2.2em;
+  text-align: right;
+  font-size: 0.85rem;
+  color: var(--ys-dim);
+  font-variant-numeric: tabular-nums;
+}
+.ys-slider small {
+  grid-column: 1 / -1;
+  margin-top: -6px;
+  font-size: 0.78rem;
+  color: var(--ys-dim);
+}
+/* 44 px tall to the finger; the track itself is a thin line of light filling up to the thumb. */
+.ys-range {
+  grid-column: 1 / -1;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  --fill: 80%;
+}
+.ys-range:focus {
+  outline: none;
+}
+.ys-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--ys-glow) var(--fill), rgba(251, 243, 230, 0.2) var(--fill));
+}
+.ys-range::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(251, 243, 230, 0.2);
+}
+.ys-range::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ys-glow);
+}
+.ys-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -9px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 170, 90, 0.9);
+  background: var(--ys-ink);
+  box-shadow: 0 0 10px var(--ys-glow);
+}
+.ys-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 170, 90, 0.9);
+  background: var(--ys-ink);
+  box-shadow: 0 0 10px var(--ys-glow);
+}
+.ys-range:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--ys-ink);
+  outline-offset: 3px;
+}
+.ys-range:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--ys-ink);
+  outline-offset: 3px;
+}
+.ys-reset {
+  margin-top: 12px;
+  min-height: 44px;
+  font-size: 0.85rem;
+}
+
+/* "Walk with me" stays out of the way: small, dim and see-through until it's on. */
+/* It looks 38 px tall, but a 3 px clear rim makes it 44 px under a finger. */
+.ys-controls .ys-button {
+  min-height: 44px;
+  padding: 0 0.85em;
+  font-size: 0.78rem;
+  color: rgba(255, 245, 235, 0.62);
+  background: rgba(16, 14, 30, 0.16);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+  box-shadow: inset 0 0 0 1px rgba(255, 240, 220, 0.1);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.ys-controls .ys-button:hover,
+.ys-controls .ys-button:focus-visible,
+.ys-controls .ys-button.ys-on {
+  color: rgba(255, 245, 235, 0.95);
+}
+.ys-controls .ys-button.ys-on {
+  background: rgba(108, 78, 40, 0.45);
+  background-clip: padding-box;
+  box-shadow: inset 0 0 0 1px rgba(255, 240, 220, 0.16), 0 0 22px rgba(255, 140, 50, 0.45);
+}
+
+/* On touch screens the SDK draws its joystick bottom-left, 20 px from the edges (112 px across
+   here, 104 px in landscape: see below). In portrait the walk button sits beside it, centred on
+   its row; in landscape it goes to the other corner, under the right thumb. */
+.ys-ui[data-touch="1"] .ys-controls {
+  right: auto;
+  left: calc(143px + env(safe-area-inset-left));
+  bottom: calc(54px + env(safe-area-inset-bottom));
+}
+@media (orientation: landscape) {
+  .ys-ui[data-touch="1"] .ys-controls {
+    left: auto;
+    right: calc(19px + env(safe-area-inset-right));
+    bottom: calc(21px + env(safe-area-inset-bottom));
+  }
+}
+
+/* The SDK's joystick, barely there: a faint ring with the night seen clearly through it, and a
+   small soft knob. (More specific than the SDK's own rules, so these win whichever stylesheet
+   comes last. It measures itself as it's drawn, so the thumb still reaches its edge.) */
+body .ats-touch .ats-touch-stick {
+  width: 112px;
+  height: 112px;
+  background: rgba(251, 249, 247, 0.03);
+  border-color: rgba(251, 249, 247, 0.14);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body .ats-touch .ats-touch-knob {
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  background: rgba(251, 249, 247, 0.26);
+  box-shadow: none;
+}
+@media (orientation: landscape) {
+  body .ats-touch .ats-touch-stick {
+    width: 104px;
+    height: 104px;
+  }
+}
+/* A few seconds without a touch, and they fade almost away; a touch anywhere brings them straight
+   back (src/engine/ui.ts). */
+.ys-controls,
+.ats-touch {
+  transition: opacity 0.25s ease;
+}
+html.ys-idle .ys-controls,
+html.ys-idle .ats-touch {
+  opacity: 0.35;
+  transition: opacity 1.6s ease;
+}
+/* A narrow phone has room for "Walk" beside the joystick, not "Walk with me". */
+@media (orientation: portrait) and (max-width: 349px) {
+  .ys-ui[data-touch="1"] .ys-walk-more {
+    display: none;
+  }
+}
+/* In portrait, an offer sits just above the joystick, and words above that. */
+@media (orientation: portrait) {
+  .ys-ui[data-touch="1"] .ys-line {
+    bottom: calc(236px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Short screens (a phone on its side): the title on one line, the chapter card higher, and the
+   words low down between the joystick and the walk button, so nothing lands on anything else. */
+@media (max-height: 520px) {
+  .ys-title-inner {
+    max-width: 46rem;
+  }
+  .ys-title h1 {
+    margin: 0.12em 0 0.08em;
+    /* (never wider than the screen: a short window can be a narrow one too) */
+    font-size: clamp(2rem, min(12vh, 11vw), 3.4rem);
+  }
+  .ys-kicker {
+    font-size: clamp(0.66rem, 3.2vh, 0.8rem);
+  }
+  .ys-flourish {
+    margin-bottom: 0.9em;
+  }
+  .ys-small {
+    margin-top: 0.7em;
+  }
+  .ys-card {
+    top: 9%;
+  }
+  .ys-card h2 {
+    font-size: clamp(1.5rem, 9vh, 2.4rem);
+  }
+  .ys-line,
+  .ys-ui[data-touch="1"] .ys-line {
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    width: min(calc(100vw - 380px), 30rem);
+    font-size: clamp(0.95rem, 4.4vh, 1.15rem);
+  }
+}
+
+/* ... and on its side, the name on one line. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .ys-title h1 {
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ys-card,
+  .ys-title,
+  .ys-line {
+    transition-duration: 0.01s;
+  }
+  .ys-listen,
+  .ys-title .ys-kicker,
+  .ys-title h1,
+  .ys-name-glow,
+  .ys-title .ys-flourish,
+  .ys-actions > *,
+  .ys-ending .ys-small,
+  .ys-ending-choices {
+    animation: none;
+  }
+  .ys-motes {
+    display: none;
+  }
+}
+
+.ys-offer {
+  position: absolute;
+  left: 50%;
+  bottom: calc(86px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  font: 400 1.05rem / 1 var(--ys-serif) !important;
+  box-shadow: 0 0 26px rgba(255, 150, 60, 0.35);
+}
+@media (orientation: portrait) {
+  .ys-ui[data-touch="1"] .ys-offer {
+    bottom: calc(170px + env(safe-area-inset-bottom));
+  }
+}
+/* A phone on its side: right down low, clear of whoever's asking, with the words beside it. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .ys-offer,
+  .ys-ui[data-touch="1"] .ys-offer {
+    bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+  .ys-ui:has(.ys-offer) .ys-line {
+    bottom: calc(66px + env(safe-area-inset-bottom));
+  }
+}
+.ys-offer.ys-aside,
+.ys-ui[data-touch="1"] .ys-offer.ys-aside {
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  font-size: 0.92rem !important;
+  opacity: 0.72;
+  box-shadow: none;
+}
+.ys-offer.ys-aside:hover,
+.ys-offer.ys-aside:focus-visible {
+  opacity: 1;
+}
+/* A sheet of paper, to write a letter on. */
+.ys-sheet {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: calc(14px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background: radial-gradient(ellipse at 50% 55%, rgba(24, 12, 10, 0.25), rgba(4, 4, 12, 0.6) 80%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+.ys-sheet.ys-show {
+  opacity: 1;
+  pointer-events: auto;
+}
+.ys-paper {
+  width: min(440px, 100%);
+  box-sizing: border-box;
+  padding: 26px 28px 20px;
+  color: #3a2418;
+  background: linear-gradient(172deg, #fff8e9, #f7e6c8 70%, #f0d9b2);
+  border-radius: 5px;
+  box-shadow: 0 0 70px rgba(255, 176, 90, 0.35), 0 18px 50px rgba(0, 0, 0, 0.5);
+  transform: translateY(18px) rotate(-0.9deg);
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ys-show .ys-paper {
+  transform: rotate(-0.6deg);
+}
+.ys-paper label {
+  display: block;
+  font: italic 400 1.45rem / 1.3 var(--ys-serif);
+}
+.ys-paper textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 6px 0 10px;
+  padding: 0;
+  resize: none;
+  border: 0;
+  outline: 0;
+  color: inherit;
+  caret-color: #b3261e;
+  font: italic 400 1.18rem / 34px var(--ys-serif);
+  background: repeating-linear-gradient(transparent 0 32px, rgba(140, 86, 40, 0.28) 32px 33px, transparent 33px 34px) local;
+}
+.ys-paper textarea::placeholder {
+  color: rgba(80, 48, 28, 0.62);
+}
+.ys-paper-note {
+  margin: 0 0 14px;
+  font: 400 0.8rem / 1.4 var(--ys-sans);
+  color: rgba(70, 42, 24, 0.86);
+}
+.ys-paper-choices {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ys-paper .ys-button {
+  min-height: 44px;
+  color: #4a2c1c;
+  background: rgba(255, 255, 255, 0.35);
+  border-color: rgba(110, 66, 34, 0.4);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.ys-paper .ys-post {
+  color: #fff6e6;
+  background: #a81f1b;
+  border-color: #7f1512;
+}
+.ys-paper .ys-button:focus-visible {
+  outline-color: #a81f1b;
+}
+html.ys-writing .ys-controls,
+html.ys-writing .ys-line,
+html.ys-writing .ys-offer,
+html.ys-writing .ats-touch {
+  visibility: hidden;
+}
+@media (max-height: 520px) {
+  .ys-paper {
+    padding: 14px 20px 12px;
+  }
+  .ys-paper textarea {
+    height: 102px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ys-paper,
+  .ys-show .ys-paper {
+    transform: none;
+    transition: none;
+  }
+}
+/* The end of the night: the title again, over the world, and two choices. The card fades in, then
+   the words arrive, then the buttons (src/engine/ui.ts wakes them as they come). While it's up the
+   walking controls, the chapters button and the story lines step aside. */
+.ys-ending {
+  background: radial-gradient(ellipse at 50% 50%, rgba(8, 7, 20, 0.2), rgba(4, 4, 12, 0.75) 80%);
+  cursor: default;
+  /* centred, or (in a window too short for it) scrolled rather than cut off */
+  place-items: stretch;
+  overflow-y: auto;
+}
+.ys-ending .ys-title-inner {
+  margin: auto;
+}
+.ys-ending.ys-show {
+  pointer-events: auto;
+  cursor: default;
+}
+.ys-ending.ys-gone {
+  pointer-events: none;
+}
+.ys-ending:focus {
+  outline: none;
+}
+.ys-ending .ys-small {
+  animation: ys-arrive 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.45s both;
+}
+.ys-ending-choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 1.5em;
+  animation: ys-arrive 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) 0.6s both;
+}
+/* The two the same width, side by side or (on a narrow phone) one above the other; on a short screen
+   on its side, side by side and a little smaller. */
+.ys-ending-choices .ys-begin {
+  min-width: 10.5em;
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .ys-ending-choices {
+    flex-wrap: nowrap;
+    margin-top: 1.1em;
+  }
+  .ys-ending-choices .ys-begin {
+    min-width: 0;
+    min-height: 46px;
+    padding: 0 1.5em;
+  }
+}
+/* "Stay a while": the same size and letters as "Walk again", quieter. */
+.ys-begin.ys-begin-quiet {
+  background: rgba(14, 12, 30, 0.3);
+  border-color: rgba(255, 200, 140, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 220, 170, 0.1);
+}
+.ys-begin.ys-begin-quiet:hover,
+.ys-begin.ys-begin-quiet:focus-visible {
+  border-color: rgba(255, 210, 160, 0.7);
+  box-shadow: 0 0 30px rgba(255, 150, 60, 0.25), inset 0 1px 0 rgba(255, 220, 170, 0.18);
+}
+html.ys-ending-open .ys-controls,
+html.ys-ending-open .ys-card,
+html.ys-ending-open .ys-round,
+html.ys-ending-open .ys-menu,
+html.ys-ending-open .ys-line,
+html.ys-ending-open .ys-hint,
+html.ys-ending-open .ys-offer,
+html.ys-ending-open .ats-touch {
+  visibility: hidden;
+}
+
+/* On an iPhone home screen, the page is laid out shorter than the screen by the status bar
+   (src/installable.ts measures it): the world, the interface and the joystick fill the real
+   height, so things pinned to the bottom sit just above the home indicator. */
+html.ys-ios-app,
+html.ys-ios-app body {
+  height: var(--ys-app-h);
+}
+html.ys-ios-app body > canvas,
+html.ys-ios-app .ys-ui,
+html.ys-ios-app .ats-touch {
+  box-sizing: border-box; /* the joystick's layer has padding */
+  bottom: auto !important;
+  height: var(--ys-app-h) !important;
+}
+
+/* What the Star draws in the dark between two chapters: one line of light, a little unsteady. */
+.ys-sketch {
+  position: absolute;
+  left: 50%;
+  top: 57%;
+  width: min(44vmin, 340px);
+  transform: translate(-50%, -50%) rotate(-2deg);
+  overflow: visible;
+  pointer-events: none;
+  opacity: 1;
+  transition:
+    opacity 1.8s ease,
+    transform 2.4s cubic-bezier(0.4, 0, 0.8, 0.5);
+}
+.ys-sketch path {
+  fill: none;
+  stroke: #fff1d2;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 1.2;
+  stroke-dashoffset: 1.1;
+  animation: ys-draw 1s cubic-bezier(0.45, 0.05, 0.55, 0.95) forwards;
+}
+.ys-sketch .ys-glow {
+  stroke: #ffb347;
+  stroke-width: 5;
+  opacity: 0.55;
+  filter: blur(3.5px);
+}
+.ys-sketch.ys-gone {
+  opacity: 0;
+  transform: translate(-50%, -44%) rotate(-1deg);
+}
+@keyframes ys-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ys-sketch path {
+    animation-duration: 0.01s !important;
+  }
+}

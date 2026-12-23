@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Yonder Star",
+  "short_name": "Yonder Star",
+  "description": "One December night in Austin: spin under a tree made of light, follow a runaway star through a mile of glowing trees and tunnels, and bring it home across a dark field.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#080814",
+  "theme_color": "#080814",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

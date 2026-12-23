@@ -1,0 +1,373 @@
+{
+ "music": {
+  "title": {
+   "file": "music/title.mp3",
+   "title": "Yonder Star",
+   "loopSeconds": 80,
+   "tailSeconds": 4
+  },
+  "kaleidoscope": {
+   "file": "music/kaleidoscope.mp3",
+   "title": "Kaleidoscope",
+   "loopSeconds": 48,
+   "loopStart": 8,
+   "tailSeconds": 4
+  },
+  "let-go": {
+   "file": "music/let-go.mp3",
+   "title": "Let Go"
+  },
+  "tree": {
+   "file": "music/tree.mp3",
+   "title": "The Tree and the Field",
+   "loopSeconds": 96,
+   "tailSeconds": 4
+  },
+  "field": {
+   "file": "music/field.mp3",
+   "title": "Across the Field",
+   "loopSeconds": 80,
+   "tailSeconds": 4
+  },
+  "gate": {
+   "file": "music/gate.mp3",
+   "title": "Somebody Tall",
+   "loopSeconds": 96,
+   "tailSeconds": 4
+  },
+  "quilt": {
+   "file": "music/quilt.mp3",
+   "title": "The Quilt",
+   "loopSeconds": 96,
+   "tailSeconds": 4
+  },
+  "candy": {
+   "file": "music/candy.mp3",
+   "title": "The Sugar Road",
+   "loopSeconds": 96,
+   "tailSeconds": 4
+  },
+  "trees": {
+   "file": "music/trees.mp3",
+   "title": "The Wrapped Trees",
+   "loopSeconds": 96,
+   "tailSeconds": 4
+  },
+  "pole": {
+   "file": "music/pole.mp3",
+   "title": "The North Pole",
+   "loopSeconds": 96,
+   "tailSeconds": 4
+  },
+  "upside": {
+   "file": "music/upside.mp3",
+   "title": "Upside Down",
+   "loopSeconds": 64,
+   "tailSeconds": 4
+  },
+  "wings": {
+   "file": "music/wings.mp3",
+   "title": "Every Wing",
+   "loopSeconds": 32,
+   "loopStart": 48,
+   "tailSeconds": 4
+  },
+  "wheel": {
+   "file": "music/wheel.mp3",
+   "title": "Going Round",
+   "loopSeconds": 96,
+   "tailSeconds": 4
+  },
+  "whole-night": {
+   "file": "music/whole-night.mp3",
+   "title": "The Whole Night",
+   "loopSeconds": 32,
+   "loopStart": 60,
+   "tailSeconds": 4
+  },
+  "stars": {
+   "file": "music/stars.mp3",
+   "title": "Out of Step",
+   "loopSeconds": 96,
+   "tailSeconds": 4
+  },
+  "every-star": {
+   "file": "music/every-star.mp3",
+   "title": "Every Star Answers",
+   "loopSeconds": 32,
+   "loopStart": 28,
+   "tailSeconds": 4
+  },
+  "lanterns": {
+   "file": "music/lanterns.mp3",
+   "title": "The Way Back",
+   "loopSeconds": 96,
+   "tailSeconds": 4
+  },
+  "lullaby": {
+   "file": "music/lullaby.mp3",
+   "title": "Slowly, This Time",
+   "loopSeconds": 48,
+   "loopStart": 8,
+   "tailSeconds": 4
+  },
+  "home": {
+   "file": "music/home.mp3",
+   "title": "Every Light Home",
+   "loopSeconds": 32,
+   "loopStart": 80,
+   "tailSeconds": 4
+  }
+ },
+ "ambience": {
+  "field": {
+   "file": "ambience/field.mp3",
+   "loopSeconds": 60,
+   "tailSeconds": 3
+  }
+ },
+ "sfx": {
+  "step-grass": [
+   "sfx/step-grass-1.mp3",
+   "sfx/step-grass-2.mp3",
+   "sfx/step-grass-3.mp3",
+   "sfx/step-grass-4.mp3",
+   "sfx/step-grass-5.mp3",
+   "sfx/step-grass-6.mp3",
+   "sfx/step-grass-7.mp3",
+   "sfx/step-grass-8.mp3"
+  ],
+  "step-gravel": [
+   "sfx/step-gravel-1.mp3",
+   "sfx/step-gravel-2.mp3",
+   "sfx/step-gravel-3.mp3",
+   "sfx/step-gravel-4.mp3",
+   "sfx/step-gravel-5.mp3",
+   "sfx/step-gravel-6.mp3",
+   "sfx/step-gravel-7.mp3",
+   "sfx/step-gravel-8.mp3",
+   "sfx/step-gravel-9.mp3",
+   "sfx/step-gravel-10.mp3"
+  ],
+  "ui-tap": [
+   "sfx/ui-tap.mp3"
+  ],
+  "star-bounce": [
+   "sfx/star-1.mp3",
+   "sfx/star-2.mp3",
+   "sfx/star-3.mp3"
+  ],
+  "star-hop": [
+   "sfx/star-3.mp3",
+   "sfx/star-4.mp3",
+   "sfx/star-5.mp3"
+  ],
+  "patch": [
+   "sfx/patch-1.mp3",
+   "sfx/patch-2.mp3",
+   "sfx/patch-3.mp3",
+   "sfx/patch-4.mp3",
+   "sfx/patch-5.mp3",
+   "sfx/patch-6.mp3",
+   "sfx/patch-7.mp3",
+   "sfx/patch-8.mp3",
+   "sfx/patch-9.mp3",
+   "sfx/patch-10.mp3"
+  ],
+  "clack": [
+   "sfx/clack-1.mp3",
+   "sfx/clack-2.mp3"
+  ],
+  "gumdrop": [
+   "sfx/gumdrop-1.mp3",
+   "sfx/gumdrop-2.mp3",
+   "sfx/gumdrop-3.mp3",
+   "sfx/gumdrop-4.mp3",
+   "sfx/gumdrop-5.mp3",
+   "sfx/gumdrop-6.mp3",
+   "sfx/gumdrop-7.mp3",
+   "sfx/gumdrop-8.mp3",
+   "sfx/gumdrop-9.mp3",
+   "sfx/gumdrop-10.mp3"
+  ],
+  "pop": [
+   "sfx/pop-1.mp3"
+  ],
+  "crackle": [
+   "sfx/crackle-1.mp3",
+   "sfx/crackle-2.mp3",
+   "sfx/crackle-3.mp3"
+  ],
+  "spin-turn": [
+   "sfx/spin-turn-1.mp3",
+   "sfx/spin-turn-2.mp3",
+   "sfx/spin-turn-3.mp3"
+  ],
+  "spin-gather": [
+   "sfx/spin-gather-1.mp3"
+  ],
+  "passage-gate": [
+   "sfx/passage-gate-1.mp3"
+  ],
+  "passage-candy": [
+   "sfx/passage-candy-1.mp3"
+  ],
+  "passage-trees": [
+   "sfx/passage-trees-1.mp3"
+  ],
+  "passage-pole": [
+   "sfx/passage-pole-1.mp3"
+  ],
+  "passage-wheel": [
+   "sfx/passage-wheel-1.mp3"
+  ],
+  "passage-stars": [
+   "sfx/passage-stars-1.mp3"
+  ],
+  "passage-lanterns": [
+   "sfx/passage-lanterns-1.mp3"
+  ],
+  "tree-0": [
+   "sfx/tree-0-1.mp3",
+   "sfx/tree-0-2.mp3",
+   "sfx/tree-0-3.mp3",
+   "sfx/tree-0-4.mp3",
+   "sfx/tree-0-5.mp3"
+  ],
+  "tree-1": [
+   "sfx/tree-1-1.mp3",
+   "sfx/tree-1-2.mp3",
+   "sfx/tree-1-3.mp3",
+   "sfx/tree-1-4.mp3",
+   "sfx/tree-1-5.mp3"
+  ],
+  "tree-2": [
+   "sfx/tree-2-1.mp3",
+   "sfx/tree-2-2.mp3",
+   "sfx/tree-2-3.mp3",
+   "sfx/tree-2-4.mp3",
+   "sfx/tree-2-5.mp3"
+  ],
+  "tree-3": [
+   "sfx/tree-3-1.mp3",
+   "sfx/tree-3-2.mp3",
+   "sfx/tree-3-3.mp3",
+   "sfx/tree-3-4.mp3",
+   "sfx/tree-3-5.mp3"
+  ],
+  "tree-4": [
+   "sfx/tree-4-1.mp3",
+   "sfx/tree-4-2.mp3",
+   "sfx/tree-4-3.mp3",
+   "sfx/tree-4-4.mp3",
+   "sfx/tree-4-5.mp3"
+  ],
+  "tree-5": [
+   "sfx/tree-5-1.mp3",
+   "sfx/tree-5-2.mp3",
+   "sfx/tree-5-3.mp3",
+   "sfx/tree-5-4.mp3",
+   "sfx/tree-5-5.mp3"
+  ],
+  "sleeper": [
+   "sfx/sleeper-1.mp3",
+   "sfx/sleeper-2.mp3",
+   "sfx/sleeper-3.mp3",
+   "sfx/sleeper-4.mp3"
+  ],
+  "tick": [
+   "sfx/tick-1.mp3",
+   "sfx/tick-2.mp3",
+   "sfx/tick-3.mp3",
+   "sfx/tick-4.mp3"
+  ],
+  "bell": [
+   "sfx/bell-1.mp3"
+  ],
+  "chuff": [
+   "sfx/chuff-1.mp3"
+  ],
+  "letter": [
+   "sfx/letter-1.mp3"
+  ],
+  "letter-in": [
+   "sfx/letter-in-1.mp3"
+  ],
+  "letter-up": [
+   "sfx/letter-up-1.mp3"
+  ],
+  "blink": [
+   "sfx/blink-1.mp3"
+  ],
+  "wings-rush": [
+   "sfx/wings-rush-1.mp3"
+  ],
+  "car": [
+   "sfx/car-1.mp3",
+   "sfx/car-2.mp3",
+   "sfx/car-3.mp3"
+  ],
+  "wheel-stop": [
+   "sfx/wheel-stop-1.mp3"
+  ],
+  "step-up": [
+   "sfx/step-up-1.mp3"
+  ],
+  "call": [
+   "sfx/call-1.mp3",
+   "sfx/call-2.mp3",
+   "sfx/call-3.mp3",
+   "sfx/call-4.mp3"
+  ],
+  "starnote": [
+   "sfx/starnote-1.mp3",
+   "sfx/starnote-2.mp3",
+   "sfx/starnote-3.mp3",
+   "sfx/starnote-4.mp3",
+   "sfx/starnote-5.mp3",
+   "sfx/starnote-6.mp3",
+   "sfx/starnote-7.mp3",
+   "sfx/starnote-8.mp3",
+   "sfx/starnote-9.mp3",
+   "sfx/starnote-10.mp3"
+  ],
+  "found": [
+   "sfx/found-1.mp3",
+   "sfx/found-2.mp3",
+   "sfx/found-3.mp3"
+  ],
+  "dazzle": [
+   "sfx/dazzle-1.mp3"
+  ],
+  "lantern": [
+   "sfx/lantern-1.mp3",
+   "sfx/lantern-2.mp3",
+   "sfx/lantern-3.mp3",
+   "sfx/lantern-4.mp3",
+   "sfx/lantern-5.mp3",
+   "sfx/lantern-6.mp3",
+   "sfx/lantern-7.mp3",
+   "sfx/lantern-8.mp3",
+   "sfx/lantern-9.mp3",
+   "sfx/lantern-10.mp3"
+  ],
+  "rise": [
+   "sfx/rise-1.mp3",
+   "sfx/rise-2.mp3",
+   "sfx/rise-3.mp3",
+   "sfx/rise-4.mp3",
+   "sfx/rise-5.mp3",
+   "sfx/rise-6.mp3"
+  ],
+  "wake": [
+   "sfx/wake-1.mp3"
+  ],
+  "snow": [
+   "sfx/snow-1.mp3",
+   "sfx/snow-2.mp3"
+  ],
+  "hands": [
+   "sfx/hands-1.mp3"
+  ]
+ }
+}
