@@ -73,19 +73,3 @@ export class CloudArch {
     this.kit.dispose();
   }
 }
-
-/** A heart drawn in light, facing `yaw`; its lamps go round it in `cells` groups, starting at the dip. */
-export function heartOfLight(at: Vector3, yaw: number, size: number, firstCell: number, cells: number, gap: number): Lamp[] {
-  const out: Lamp[] = [];
-  const n = Math.round((size * 6.3) / gap);
-  const right = new Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-  for (const [grow, bright] of [[1, 1], [0.9, 0.8]] as const)
-    for (let i = 0; i < n * grow; i++) {
-      const f = i / (n * grow);
-      const a = f * Math.PI * 2;
-      const x = (16 * Math.sin(a) ** 3) / 16;
-      const y = (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16;
-      out.push({ at: at.clone().addScaledVector(right, x * size * grow).add(new Vector3(0, y * size * grow, 0)), color: new Color(1, 0.1, 0.55), size: 0.075, brightness: 8 * bright, cell: firstCell + Math.min(cells - 1, Math.floor(f * cells)), own: (i * 0.618) % 1 });
-    }
-  return out;
-}

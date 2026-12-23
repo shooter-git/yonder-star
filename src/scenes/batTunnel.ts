@@ -83,8 +83,7 @@ export class BatTunnel {
       }
     }
     const pipe = glowlit(new MeshStandardMaterial({ color: 0x5e5b68, roughness: 0.45, metalness: 0.4 }), { key: 'steel', glow: 0.8 });
-    const curb = glowlit(new MeshStandardMaterial({ color: 0x8b2630, roughness: 0.8 }), { key: 'curb', glow: 1 });
-    this.made.push(pipe, curb);
+    this.made.push(pipe);
     const hoops: [Vector3, Vector3, number][] = [];
     for (let r = 0; r <= this.rows; r += 2) {
       const s = from + r * ROW;
@@ -93,10 +92,6 @@ export class BatTunnel {
     }
     for (let r = 0; r < this.rows; r++) for (const u of [0, 0.4, 0.7, 1]) hoops.push([this.roof(from + r * ROW, u, 0.08), this.roof(from + (r + 1) * ROW, u, 0.08), 0.02]);
     this.group.add(struts(hoops, pipe));
-    // The painted curb it stands on.
-    const curbs: [Vector3, Vector3, number][] = [];
-    for (let s = from - 6; s < to + 6; s += 1) for (const e of [-1, 1]) curbs.push([this.at(s, e * (HALF - 0.45), 0.03), this.at(s + 1, e * (HALF - 0.45), 0.03), 0.1]);
-    this.group.add(struts(curbs, curb));
     for (let r = 0; r < this.rows; r++)
       for (const e of [-1, 1]) {
         const q = this.at(from + (r + 0.5) * ROW, e * 2.6, 0);

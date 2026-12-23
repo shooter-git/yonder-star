@@ -1,4 +1,4 @@
-import { Color, CylinderGeometry, ConeGeometry, Group, MeshStandardMaterial, SphereGeometry, TorusGeometry, Vector3 } from 'three';
+import { Color, ConeGeometry, CylinderGeometry, Euler, Group, MeshStandardMaterial, Quaternion, SphereGeometry, TorusGeometry, Vector3 } from 'three';
 import type { GlowLight } from '../engine/glowfield.ts';
 import { glowlit } from '../engine/shared.ts';
 import { Kit } from './kit.ts';
@@ -69,14 +69,22 @@ export class Snowman {
     const colors = [0x6a2f7a, 0x1f8f8a];
     for (let i = 0; i < 18; i++) k.part(new TorusGeometry(0.74, 0.17, 10, 4, Math.PI / 9 + 0.02), colors[i % 2] as number, { y: 1.55, rx: Math.PI / 2, rz: (i / 18) * Math.PI * 2 }, undefined, this.waist);
     for (let i = 0; i < 7; i++) k.box(0.36, 0.24, 0.09, colors[i % 2] as number, { x: 0.42 + i * 0.035, y: 1.4 - i * 0.235, z: 0.82 + Math.sin(i * 0.8) * 0.06, rz: 0.12 }, undefined, this.waist);
-    // Arms: one up to wave, one along the fence.
+    // Arms: one up to wave, one held out over the fence. Each is drawn from its shoulder (inside the
+    // cloth) to its mitten, so the two always meet.
+    const arm = (shoulder: Vector3, hand: Vector3, thumb: Vector3, into: Group) => {
+      const along = hand.clone().sub(shoulder);
+      const turn = new Euler().setFromQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), along.clone().normalize()), 'YXZ');
+      const mid = shoulder.clone().addScaledVector(along, 0.5);
+      k.rod(0.13, 0.1, along.length(), 0x7a4a2a, { x: mid.x, y: mid.y, z: mid.z, rx: turn.x, ry: turn.y, rz: turn.z }, 12, undefined, into);
+      const cuff = shoulder.clone().addScaledVector(along, 0.8);
+      k.rod(0.16, 0.18, 0.16, 0x6a2f7a, { x: cuff.x, y: cuff.y, z: cuff.z, rx: turn.x, ry: turn.y, rz: turn.z }, 16, undefined, into);
+      k.part(new SphereGeometry(0.24, 18, 14), 0x1f8f8a, { x: hand.x, y: hand.y, z: hand.z }, undefined, into);
+      k.part(new SphereGeometry(0.1, 12, 10), 0x1f8f8a, { x: hand.x + thumb.x, y: hand.y + thumb.y, z: hand.z + thumb.z }, undefined, into);
+    };
     this.arm.position.set(1.0, 1.15, 0.1);
     this.waist.add(this.arm);
-    k.rod(0.13, 0.1, 1.1, 0x7a4a2a, { x: 0.42, y: 0.32, rz: -0.92 }, 12, undefined, this.arm);
-    k.part(new SphereGeometry(0.24, 18, 14), 0x1f8f8a, { x: 0.92, y: 0.7 }, undefined, this.arm);
-    k.part(new SphereGeometry(0.1, 12, 10), 0x1f8f8a, { x: 0.76, y: 0.88 }, undefined, this.arm);
-    k.rod(0.13, 0.1, 1.1, 0x7a4a2a, { x: -1.25, y: 0.75, z: 0.5, rz: 1.25, ry: -0.7 }, 12, undefined, this.waist);
-    k.part(new SphereGeometry(0.24, 18, 14), 0x1f8f8a, { x: -1.7, y: 0.6, z: 0.85 }, undefined, this.waist);
+    arm(new Vector3(-0.38, -0.26, -0.04), new Vector3(0.92, 0.7, 0), new Vector3(-0.16, 0.18, 0), this.arm);
+    arm(new Vector3(-0.72, 0.86, 0.3), new Vector3(-1.72, 0.62, 0.86), new Vector3(0.1, 0.2, 0.05), this.waist);
 
     this.head.position.set(0, 1.62, 0);
     this.waist.add(this.head);

@@ -336,6 +336,7 @@ body {
   width: min(86vw, 34rem);
   margin: 0;
   text-align: center;
+  text-wrap: balance;
   font: italic 400 clamp(1.05rem, 3.8vw, 1.3rem) / 1.35 var(--ys-serif);
   text-shadow: 0 0 14px rgba(0, 0, 0, 0.9), 0 0 3px rgba(0, 0, 0, 0.8);
   opacity: 0;
@@ -698,6 +699,21 @@ html.ys-idle .ats-touch {
   .ys-small {
     margin-top: 0.7em;
   }
+  .ys-ending .ys-title-inner {
+    margin-bottom: 0;
+  }
+  .ys-ending h1 {
+    font-size: clamp(1.6rem, 8vh, 2.2rem);
+  }
+  .ys-ending .ys-flourish {
+    display: none;
+  }
+  .ys-ending .ys-small {
+    margin-top: 0.3em;
+  }
+  .ys-ending .ys-ending-choices {
+    margin-top: 0.8em;
+  }
   .ys-card {
     top: 9%;
   }
@@ -748,18 +764,43 @@ html.ys-idle .ats-touch {
   font: 400 1.05rem / 1 var(--ys-serif) !important;
   box-shadow: 0 0 26px rgba(255, 150, 60, 0.35);
 }
+.ys-choose {
+  position: absolute;
+  left: 50%;
+  bottom: calc(86px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+}
+.ys-choose .ys-button {
+  font: 400 1.05rem / 1 var(--ys-serif);
+  box-shadow: 0 0 26px rgba(255, 150, 60, 0.35);
+}
 @media (orientation: portrait) {
-  .ys-ui[data-touch="1"] .ys-offer {
+  .ys-ui[data-touch="1"] .ys-offer,
+  .ys-ui[data-touch="1"] .ys-choose {
     bottom: calc(170px + env(safe-area-inset-bottom));
+  }
+  /* (three titles don't fit side by side on a phone: the words go above both rows of them) */
+  .ys-ui[data-touch="1"] .ys-choose .ys-button {
+    font-size: 1rem;
+  }
+  .ys-ui[data-touch="1"]:has(.ys-choose) .ys-line {
+    bottom: calc(292px + env(safe-area-inset-bottom));
   }
 }
 /* A phone on its side: right down low, clear of whoever's asking, with the words beside it. */
 @media (max-height: 520px) and (orientation: landscape) {
   .ys-offer,
+  .ys-choose,
   .ys-ui[data-touch="1"] .ys-offer {
     bottom: calc(12px + env(safe-area-inset-bottom));
   }
-  .ys-ui:has(.ys-offer) .ys-line {
+  .ys-ui:has(.ys-offer, .ys-choose) .ys-line {
     bottom: calc(66px + env(safe-area-inset-bottom));
   }
 }
@@ -770,107 +811,367 @@ html.ys-idle .ats-touch {
   opacity: 0.72;
   box-shadow: none;
 }
+/* (a phone held upright has its walk button down there) */
+@media (orientation: portrait) {
+  .ys-ui[data-touch="1"] .ys-offer.ys-aside {
+    bottom: calc(110px + env(safe-area-inset-bottom));
+  }
+}
 .ys-offer.ys-aside:hover,
 .ys-offer.ys-aside:focus-visible {
   opacity: 1;
 }
-/* A sheet of paper, to write a letter on. */
+/* A sheet of paper to write a letter on, standing in its envelope (src/engine/letterCard.ts). */
+@font-face {
+  font-family: "Kalam";
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/kalam-latin-400.woff2") format("woff2");
+}
 .ys-sheet {
+  --room: 100vh;
+  --lines: 5;
+  --pocket: clamp(112px, calc(var(--room) * 0.19), 152px);
+  --wax: calc(var(--pocket) * 0.52);
+  --hand: "Kalam", "Segoe Print", "Bradley Hand", var(--ys-serif);
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-  padding: calc(14px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom));
-  overflow-y: auto;
-  background: radial-gradient(ellipse at 50% 55%, rgba(24, 12, 10, 0.25), rgba(4, 4, 12, 0.6) 80%);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(10px + env(safe-area-inset-top)) 16px calc(10px + env(safe-area-inset-bottom));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  background: radial-gradient(ellipse at 50% 55%, rgba(18, 9, 14, 0.42), rgba(4, 4, 12, 0.76) 80%);
   opacity: 0;
   pointer-events: none;
+  outline: 0;
   transition: opacity 0.45s ease;
 }
 .ys-sheet.ys-show {
   opacity: 1;
   pointer-events: auto;
 }
-.ys-paper {
-  width: min(440px, 100%);
-  box-sizing: border-box;
-  padding: 26px 28px 20px;
-  color: #3a2418;
-  background: linear-gradient(172deg, #fff8e9, #f7e6c8 70%, #f0d9b2);
-  border-radius: 5px;
-  box-shadow: 0 0 70px rgba(255, 176, 90, 0.35), 0 18px 50px rgba(0, 0, 0, 0.5);
-  transform: translateY(18px) rotate(-0.9deg);
-  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+.ys-mail {
+  position: relative;
+  flex: none;
+  width: min(480px, 100%);
+  margin-top: auto;
+  perspective: 1100px;
+  filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.45));
 }
-.ys-show .ys-paper {
-  transform: rotate(-0.6deg);
+.ys-env-back,
+.ys-env-front {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--pocket);
+}
+.ys-env-back {
+  border-radius: 2px 2px 7px 7px;
+  background: linear-gradient(#5c1114, #7d1a1b);
+}
+.ys-env-front svg,
+.ys-env-flap svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ys-env-front {
+  z-index: 3;
+  overflow: hidden;
+  border-radius: 0 0 7px 7px;
+  filter: drop-shadow(0 -2px 3px rgba(60, 28, 10, 0.32));
+}
+.ys-env-front path {
+  fill: #ecd5a8;
+}
+.ys-env-front .ys-env-crease {
+  fill: #f1dcb3;
+  stroke: rgba(120, 78, 38, 0.34);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+/* The flap: open behind the sheet, its lining showing; it turns over to close. */
+.ys-env-flap {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--pocket) - 1px);
+  height: calc(var(--pocket) * 0.52);
+  transform-origin: 50% 100%;
+  transform-style: preserve-3d;
+}
+.ys-closing .ys-env-flap {
+  z-index: 4;
+}
+.ys-env-flap svg {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  fill: #ecd5a8;
+}
+.ys-env-flap svg + svg {
+  transform: rotateX(180deg) scaleY(-1);
+  fill: #f6e4c0;
+  filter: drop-shadow(0 2px 3px rgba(70, 34, 12, 0.5));
+}
+.ys-env-lining {
+  fill: #9a2020;
+}
+.ys-sheaf {
+  position: relative;
+  z-index: 2;
+  margin: 0 clamp(12px, 4%, 20px) calc(var(--pocket) - 26px);
+  perspective: 1100px;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 2px 5px rgba(40, 18, 8, 0.4));
+  animation: ys-drawn 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes ys-drawn {
+  from {
+    transform: translateY(46px);
+  }
+}
+.ys-paper,
+.ys-blank {
+  background-color: #fdf4e0;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035 .6' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .32 0 0 0 0 .16 0 0 0 .16 -.02'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23p)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 90% 80% at 45% 40%, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 70%),
+    linear-gradient(170deg, rgba(255, 236, 200, 0) 55%, rgba(222, 178, 118, 0.34));
+}
+.ys-paper {
+  position: relative;
+  box-sizing: border-box;
+  padding: 22px clamp(18px, 6.5%, 30px) 46px;
+  color: #33231d;
+  cursor: text;
+}
+.ys-stamp {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 124px;
+  pointer-events: none;
+}
+.ys-stamp > g:first-of-type {
+  filter: drop-shadow(0 1px 1.4px rgba(60, 30, 10, 0.45));
+}
+.ys-stamp-worth {
+  font: 700 4.6px var(--ys-sans);
+  letter-spacing: 0.7px;
+  fill: #ffe9b8;
+}
+.ys-mark {
+  color: #4b2440;
+  opacity: 0.62;
+  mix-blend-mode: multiply;
+}
+.ys-mark text {
+  font: 700 6.6px var(--ys-sans);
+  letter-spacing: 1px;
+}
+.ys-paper-head {
+  margin: 0 104px 0 0;
+  font: 600 0.66rem / 1.5 var(--ys-sans);
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: #9c2320;
 }
 .ys-paper label {
   display: block;
-  font: italic 400 1.45rem / 1.3 var(--ys-serif);
+  margin: 26px 104px 0 0;
+  font: 400 1.62rem / 34px var(--hand);
+  color: #2b2350;
 }
 .ys-paper textarea {
   display: block;
   box-sizing: border-box;
   width: 100%;
-  margin: 6px 0 10px;
+  height: calc(var(--lines) * 34px);
+  margin: 8px 0 0;
   padding: 0;
   resize: none;
   border: 0;
+  border-radius: 0;
   outline: 0;
-  color: inherit;
-  caret-color: #b3261e;
-  font: italic 400 1.18rem / 34px var(--ys-serif);
-  background: repeating-linear-gradient(transparent 0 32px, rgba(140, 86, 40, 0.28) 32px 33px, transparent 33px 34px) local;
+  color: #2b2350;
+  caret-color: #b3231f;
+  font: 400 1.28rem / 34px var(--hand);
+  background: repeating-linear-gradient(transparent 0 31px, rgba(96, 116, 172, 0.38) 31px 32px, transparent 32px 34px) local;
+  -webkit-user-select: text;
+  user-select: text;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 80, 50, 0.4) transparent;
 }
 .ys-paper textarea::placeholder {
-  color: rgba(80, 48, 28, 0.62);
+  color: rgba(70, 58, 100, 0.72);
+  opacity: 1;
+}
+.ys-paper-room {
+  position: absolute;
+  right: clamp(18px, 6.5%, 30px);
+  bottom: 28px;
+  margin: 0;
+  font: 400 0.86rem / 1 var(--hand);
+  color: #9c2320;
+}
+/* The wax seal is the button. It's asleep until there's something to seal. */
+.ys-ui .ys-post {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: 0;
+  width: 116px;
+  height: calc(var(--pocket) * 0.82);
+  margin: 0 0 0 -58px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #4a2a1a;
+  cursor: pointer;
+  transform-origin: 50% calc(var(--wax) / 2);
+}
+.ys-wax {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--wax);
+  height: var(--wax);
+  margin-left: calc(var(--wax) / -2);
+  filter: saturate(0.72) brightness(0.96) drop-shadow(0 2px 2px rgba(60, 16, 8, 0.5));
+  transition: transform 0.28s cubic-bezier(0.3, 1.6, 0.5, 1), filter 0.4s ease;
+}
+.ys-post span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--wax) + 3px);
+  font: 400 1.08rem / 1.1 var(--hand);
+  text-align: center;
+}
+.ys-wrote .ys-wax {
+  filter: drop-shadow(0 0 13px rgba(255, 138, 78, 0.75)) drop-shadow(0 3px 3px rgba(60, 16, 8, 0.5));
+}
+@media (hover: hover) {
+  .ys-post:hover .ys-wax {
+    transform: translateY(-2px) rotate(-7deg) scale(1.06);
+  }
+}
+.ys-post:active .ys-wax {
+  transform: scale(0.93);
+}
+.ys-post:focus-visible,
+.ys-letter-leave:focus-visible {
+  outline: 0;
+}
+.ys-post:focus-visible .ys-wax {
+  border-radius: 50%;
+  outline: 3px solid #2b2350;
+  outline-offset: 1px;
+}
+.ys-ui .ys-letter-leave {
+  position: absolute;
+  z-index: 5;
+  left: clamp(6px, 4%, 20px);
+  bottom: calc(var(--pocket) * 0.56 - 22px);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: #5b3822;
+  cursor: pointer;
+  font: 400 1.02rem / 1 var(--hand);
+}
+.ys-letter-leave:hover,
+.ys-letter-leave:focus-visible {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
+}
+.ys-letter-leave:focus-visible {
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px #2b2350;
 }
 .ys-paper-note {
-  margin: 0 0 14px;
-  font: 400 0.8rem / 1.4 var(--ys-sans);
-  color: rgba(70, 42, 24, 0.86);
+  flex: none;
+  max-width: 24rem;
+  margin: 14px 0 auto;
+  font: italic 400 0.92rem / 1.4 var(--ys-serif);
+  text-align: center;
+  color: rgba(250, 240, 224, 0.88);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
 }
-.ys-paper-choices {
-  display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 10px;
+/* Folding: the top half, written on one side and blank on the other. */
+.ys-turn {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  transform-origin: 50% 100%;
+  transform-style: preserve-3d;
 }
-.ys-paper .ys-button {
-  min-height: 44px;
-  color: #4a2c1c;
-  background: rgba(255, 255, 255, 0.35);
-  border-color: rgba(110, 66, 34, 0.4);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+.ys-turn > div {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
-.ys-paper .ys-post {
-  color: #fff6e6;
-  background: #a81f1b;
-  border-color: #7f1512;
+.ys-turn > .ys-blank {
+  transform: rotateX(180deg);
+  box-shadow: inset 0 0 26px rgba(150, 100, 50, 0.24);
 }
-.ys-paper .ys-button:focus-visible {
-  outline-color: #a81f1b;
+@media (max-width: 440px) {
+  .ys-stamp {
+    width: 112px;
+  }
+  .ys-paper-head {
+    font-size: 0.58rem;
+    letter-spacing: 0.1em;
+  }
+}
+/* Little room (a phone on its side, or with its keyboard up): the paper, and not much else. */
+.ys-low .ys-mail {
+  margin-bottom: auto;
+}
+.ys-low .ys-paper-note,
+.ys-low .ys-paper-head {
+  display: none;
+}
+.ys-low .ys-paper {
+  padding-top: 12px;
+}
+.ys-low .ys-stamp {
+  top: 5px;
+  width: 60px;
+}
+.ys-low .ys-paper label {
+  margin-top: 6px;
+}
+.ys-low .ys-paper textarea {
+  margin-top: 4px;
 }
 html.ys-writing .ys-controls,
+html.ys-writing .ys-card,
+html.ys-writing .ys-hint,
+html.ys-writing .ys-round,
 html.ys-writing .ys-line,
 html.ys-writing .ys-offer,
 html.ys-writing .ats-touch {
   visibility: hidden;
 }
-@media (max-height: 520px) {
-  .ys-paper {
-    padding: 14px 20px 12px;
-  }
-  .ys-paper textarea {
-    height: 102px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .ys-paper,
-  .ys-show .ys-paper {
-    transform: none;
+  .ys-sheaf {
+    animation: none;
+  }
+  .ys-wax {
     transition: none;
   }
 }
@@ -878,14 +1179,21 @@ html.ys-writing .ats-touch {
    the words arrive, then the buttons (src/engine/ui.ts wakes them as they come). While it's up the
    walking controls, the chapters button and the story lines step aside. */
 .ys-ending {
-  background: radial-gradient(ellipse at 50% 50%, rgba(8, 7, 20, 0.2), rgba(4, 4, 12, 0.75) 80%);
+  /* The words stand on the dark ground, under the last thing there is to see. */
+  background: linear-gradient(to bottom, rgba(4, 4, 12, 0) 40%, rgba(4, 4, 12, 0.62) 66%, rgba(4, 4, 12, 0.86));
   cursor: default;
   /* centred, or (in a window too short for it) scrolled rather than cut off */
   place-items: stretch;
   overflow-y: auto;
 }
 .ys-ending .ys-title-inner {
-  margin: auto;
+  margin: auto auto clamp(0px, 5vh, 56px);
+}
+.ys-ending h1 {
+  font-size: clamp(2rem, min(10vw, 8.6vh), 4.4rem);
+}
+.ys-ending .ys-flourish {
+  margin-bottom: 0.7em;
 }
 .ys-ending.ys-show {
   pointer-events: auto;

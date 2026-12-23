@@ -44,7 +44,7 @@ uniform sampler2D tCells; // per group: level, flash
 uniform vec2 uRes;
 uniform float uMinPx;
 uniform float uYsTime;
-uniform float uShine;     // 0 the lamps themselves, 1 their light lying in the wet road
+uniform float uShine;     // 0 the lamps themselves, 1 their light lying in the water
 uniform sampler2D tRoad;
 uniform vec4 uRoad;
 uniform float uShineGain;
@@ -78,7 +78,7 @@ void main() {
     float road = texture2D(tRoad, (hit.xz - uRoad.xy) / uRoad.zw).r;
     float far = length(vec3(lit.x - eye.x, lit.y + eye.y, lit.z - eye.z));
     float steep = (lit.y + eye.y) / far;
-    // More of it the lower you look across the surface, as on any wet road.
+    // More of it the lower you look across the surface, as on any water.
     c *= uShineGain * smoothstep(0.35, 0.75, road) * (0.06 + 0.94 * pow(max(0.0, 1.0 - steep), 3.0));
     vec4 mv = viewMatrix * vec4(hit, 1.0);
     float r = size * t;
@@ -89,8 +89,12 @@ void main() {
     // Far off, the lights that would pile up on each other in the road thin out.
     c *= 1.0 / (1.0 + 0.0016 * mv.z * mv.z);
     gl_Position = projectionMatrix * vec4(mv.x + position.x * wide * grow, mv.y + position.y * wide * grow * 5.5, mv.zw);
-    // Lying on the road, not standing in it: a little nearer than it is, so the ground doesn't cut it.
-    vec4 nearer = projectionMatrix * vec4(mv.xyz * 0.9, 1.0);
+    // Lying on the road, not standing in it: a little nearer than it is, so the ground doesn't cut it (and its near
+    // end as near as the road under that is).
+    vec3 end = vec3(mv.xy + position.xy * wide * grow * vec2(1.0, 5.5), mv.z);
+    float under = -dot((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, end);
+    float reach = position.y < 0.0 ? clamp(eye.y / max(0.001, under), 0.0, 1.0) : 1.0;
+    vec4 nearer = projectionMatrix * vec4(0.0, 0.0, min(-0.15, mv.z * 0.9 * reach), 1.0);
     gl_Position.z = nearer.z / nearer.w * gl_Position.w;
     if (road < 0.3 || mv.z > -0.3) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   }
@@ -119,12 +123,12 @@ void main() {
 
 /**
  * Tens of thousands of small lights in one draw call, in groups that can brighten and flash (the
- * patches of a quilt), and the same lights lying in a wet road. For lights you walk among; the
+ * patches of a quilt), and the same lights lying in a river. For lights you walk among; the
  * ones that have to streak and fly are Bulbs.
  */
 export class Lamps {
   readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>;
-  /** Their light in the road, if there's a road. */
+  /** Their light in the water, if there's water. */
   readonly shine: Mesh<InstancedBufferGeometry, ShaderMaterial> | null = null;
   readonly count: number;
   private readonly cells: Float32Array;
@@ -134,7 +138,7 @@ export class Lamps {
     lamps: Lamp[],
     options: {
       cells?: number;
-      /** The road (red where it is) and where it lies; one in `every` lamps shows in it. */
+      /** Water (red where it is) and where it lies; one in `every` lamps shows in it. (Never a road: dry ground mirrors nothing.) */
       road?: { mask: Texture; bounds: Vector4; every: number; gain?: number };
     } = {},
   ) {

@@ -1,4 +1,4 @@
-import { Color, Group, Vector3 } from 'three';
+import { Color, Group, InstancedMesh, type Mesh, Object3D, Vector3 } from 'three';
 import { Cutout, eye, oval, type Piece } from './cutout.ts';
 import { TINT } from './wrapped.ts';
 
@@ -29,58 +29,221 @@ const DIGIT: Record<string, string> = {
 const FACE = ['#d8453c', '#2f77c9', '#f0b83c', '#2f9a62', '#8a4fc0', '#e9783a'];
 const BULB = [TINT.red, TINT.blue, TINT.gold, TINT.green, TINT.violet, new Color(1, 0.3, 0.07)];
 
-/** What sits with each number: a creature or a thing, painted, on a board of its own that can hop. */
-function company(n: number): Piece[] {
-  const bird = (body: string, wing: string, beak: string, x: number, y: number, s: number, more?: (g: Paint) => void): Piece => ({
-    d: `M ${-34 * s} ${-4 * s} C ${-52 * s} ${-10 * s} ${-62 * s} ${-24 * s} ${-60 * s} ${-30 * s} C ${-44 * s} ${-22 * s} ${-34 * s} ${-28 * s} ${-24 * s} ${-36 * s} C ${-10 * s} ${-48 * s} ${4 * s} ${-40 * s} ${8 * s} ${-52 * s} C ${10 * s} ${-68 * s} ${36 * s} ${-70 * s} ${40 * s} ${-52 * s} L ${54 * s} ${-46 * s} L ${40 * s} ${-42 * s} C ${40 * s} ${-14 * s} ${20 * s} 0 ${-4 * s} 0 C ${-16 * s} 0 ${-26 * s} 0 ${-34 * s} ${-4 * s} Z`,
-    color: body, at: [x, y], z: 7, thick: 3,
-    paint: (g) => {
-      dab(g, wing, `M ${-30 * s} ${-14 * s} C ${-14 * s} ${-36 * s} ${8 * s} ${-34 * s} ${14 * s} ${-20 * s} C ${4 * s} ${-6 * s} ${-16 * s} ${-4 * s} ${-30 * s} ${-14 * s} Z`);
-      for (let i = 0; i < 3; i++) line(g, 'rgba(40,20,40,0.4)', 1.6 * s, `M ${(-20 + i * 9) * s} ${-12 * s} Q ${(-10 + i * 9) * s} ${-20 * s} ${(2 + i * 6) * s} ${-24 * s}`);
-      dab(g, beak, `M ${39 * s} ${-54 * s} L ${56 * s} ${-46 * s} L ${39 * s} ${-41 * s} Z`);
-      eye(g, 27 * s, -54 * s, 4.6 * s, true);
-      more?.(g);
-    },
-  });
-  const leaf = 'M 0 0 C 6 -14 22 -18 34 -10 C 26 4 10 8 0 0 Z';
+/** What came on that day: one of them, painted; where each of them stands (cm: across, up, and how far round it's turned); and anything they stand on. */
+interface Day {
+  gift: Piece;
+  places: { x: number; y: number; z?: number; turn?: number; back?: boolean }[];
+  scale?: number;
+  more?: Piece[];
+}
+const row = (n: number, apart: number) => Array.from({ length: n }, (_, i) => ({ x: (i - (n - 1) / 2) * apart, y: 0, z: 26 + (i % 2) * 8 }));
+
+const bird = (body: string, wing: string, beak: string, s: number, more?: (g: Paint) => void): Piece => ({
+  d: `M ${-34 * s} ${-4 * s} C ${-52 * s} ${-10 * s} ${-62 * s} ${-24 * s} ${-60 * s} ${-30 * s} C ${-44 * s} ${-22 * s} ${-34 * s} ${-28 * s} ${-24 * s} ${-36 * s} C ${-10 * s} ${-48 * s} ${4 * s} ${-40 * s} ${8 * s} ${-52 * s} C ${10 * s} ${-68 * s} ${36 * s} ${-70 * s} ${40 * s} ${-52 * s} L ${54 * s} ${-46 * s} L ${40 * s} ${-42 * s} C ${40 * s} ${-14 * s} ${20 * s} 0 ${-4 * s} 0 C ${-16 * s} 0 ${-26 * s} 0 ${-34 * s} ${-4 * s} Z`,
+  color: body,
+  thick: 3,
+  paint: (g) => {
+    dab(g, wing, `M ${-30 * s} ${-14 * s} C ${-14 * s} ${-36 * s} ${8 * s} ${-34 * s} ${14 * s} ${-20 * s} C ${4 * s} ${-6 * s} ${-16 * s} ${-4 * s} ${-30 * s} ${-14 * s} Z`);
+    for (let i = 0; i < 3; i++) line(g, 'rgba(40,20,40,0.4)', 1.6 * s, `M ${(-20 + i * 9) * s} ${-12 * s} Q ${(-10 + i * 9) * s} ${-20 * s} ${(2 + i * 6) * s} ${-24 * s}`);
+    dab(g, beak, `M ${39 * s} ${-54 * s} L ${56 * s} ${-46 * s} L ${39 * s} ${-41 * s} Z`);
+    eye(g, 27 * s, -54 * s, 5 * s, true);
+    more?.(g);
+  },
+});
+
+/**
+ * The twelve days of Christmas, as the song has them: as many of each as the number says, to be counted.
+ * There's nobody here but animals, so the animals are playing all the parts.
+ */
+function day(n: number): Day {
   switch (n) {
     case 1:
-      return [{ d: `${leaf}`, color: '#3f9a4a', at: [62, -158], z: 4, thick: 2 }, { d: 'M 0 0 C -10 -16 -8 -30 0 -38 C 8 -30 10 -16 0 0 Z M 0 0 C 14 0 20 12 14 24 C 8 34 -8 34 -14 24 C -20 12 -14 0 0 0 Z', color: '#d7c43f', at: [4, -40], z: 8, thick: 3 }, bird('#a9683a', '#7a4426', '#e9a23c', 52, -152, 0.8, (g) => dab(g, '#f3e2c4', oval(20, -20, 9, 12)))];
+      return {
+        gift: bird('#b8622e', '#8a4222', '#f0b040', 0.62, (g) => dab(g, '#f2dcb0', oval(15, -15, 8, 9))),
+        places: [{ x: 92, y: -121, z: 16, back: true }],
+        more: [
+          {
+            d: 'M -6 0 L -7 -40 C -44 -34 -56 -70 -38 -88 C -50 -114 -22 -136 0 -130 C 26 -138 50 -112 40 -90 C 58 -68 42 -34 7 -40 L 6 0 Z',
+            color: '#2f8a46', at: [92, 0], z: 4, thick: 5, bulbs: 15, bulb: TINT.green,
+            paint: (g) => {
+              dab(g, '#6a4326', 'M -9 2 L -9 -41 L 9 -41 L 9 2 Z');
+              for (const [x, y] of [[-26, -62], [4, -56], [28, -66], [-14, -92], [18, -98]] as const) {
+                dab(g, '#f2d23c', `M ${x} ${y - 11} C ${x + 5} ${y - 6} ${x + 9} ${y} ${x + 7} ${y + 5} C ${x + 4} ${y + 11} ${x - 4} ${y + 11} ${x - 7} ${y + 5} C ${x - 9} ${y} ${x - 5} ${y - 6} ${x} ${y - 11} Z`);
+                line(g, '#5a3a1c', 1.8, `M ${x} ${y - 10} l 2 -6`);
+              }
+            },
+          },
+        ],
+      };
     case 2:
-      return [bird('#d8dbe6', '#b0b6cc', '#e58a6a', 20, -150, 0.72), { ...bird('#eceef5', '#c4c9da', '#e58a6a', 96, -34, 0.72) }];
+      return { gift: bird('#e6e9f2', '#b4bcd4', '#e58a6a', 0.62), places: [{ x: -34, y: -147, z: 6 }, { x: 34, y: -147, z: 6, back: true }] };
     case 3:
-      return [0, 1, 2].map((i) => ({ d: 'M 0 0 C -16 0 -20 -14 -16 -26 C -12 -38 12 -38 16 -26 C 20 -14 16 0 0 0 Z', color: ['#f4e7cf', '#eec9a0', '#f4e7cf'][i] as string, at: [20 + i * 31, 0] as [number, number], z: 8 + (i % 2) * 3, thick: 4, paint: (g: Paint) => { for (let k = 0; k < 7; k++) dab(g, 'rgba(150,90,50,0.4)', oval(-9 + ((k * 7) % 19), -7 - ((k * 11) % 24), 1.4)); } })).concat([bird('#f1efe9', '#d8cfc0', '#eaa63a', 44, -150, 0.9, (g) => dab(g, '#d63a32', 'M 12 -60 C 10 -74 20 -74 22 -66 C 24 -78 34 -76 33 -65 Z')) as never]);
+      return {
+        gift: {
+          d: 'M -6 0 L -6 -8 C -24 -10 -34 -26 -34 -48 C -26 -40 -16 -34 -4 -36 C 4 -38 4 -46 6 -52 C -4 -54 -2 -64 8 -65 C 18 -70 32 -66 31 -58 C 31 -55 27 -53 24 -52 L 24 -48 L 34 -44 L 24 -41 C 26 -24 20 -10 8 -8 L 8 0 Z',
+          color: '#f6e6c6', thick: 3,
+          paint: (g) => {
+            dab(g, '#2f55b8', 'M -6 -72 L 36 -72 L 36 -54 L -2 -53 Z');
+            dab(g, '#ef8f2e', 'M 24 -49 L 36 -44 L 24 -40 Z M -8 -8 L 10 -8 L 10 1 L -8 1 Z');
+            dab(g, '#d23b30', 'M 19 -41 C 24 -41 25 -31 20 -31 C 16 -32 16 -40 19 -41 Z');
+            dab(g, '#d9a868', 'M -24 -30 C -10 -34 6 -30 10 -22 C 0 -10 -16 -12 -24 -30 Z');
+            dab(g, '#b8803c', 'M -36 -50 L -24 -38 L -26 -20 L -36 -30 Z');
+            eye(g, 16, -47, 3.6, true);
+          },
+        },
+        places: row(3, 74),
+      };
     case 4:
-      return [bird('#2c2f46', '#454b70', '#f0a83a', 72, -150, 0.95, (g) => { for (const k of [0, 1, 2]) line(g, 'rgba(255,220,140,0.9)', 2, `M ${56 + k * 5} ${-58 - k * 3} q 6 8 0 16`); }), { d: 'M 0 0 L 0 -26 L 18 -32 L 18 -7 C 18 1 6 2 7 -5 C 8 -9 13 -10 15 -9 L 15 -24 L 3 -20 L 3 4 C 3 11 -9 12 -8 5 C -7 1 -3 -1 0 0 Z', color: '#ffd46a', at: [134, -172], z: 4, thick: 2 }];
+      return {
+        gift: bird('#4a6fd6', '#a9c0ff', '#ffb52e', 0.52),
+        places: [{ x: -92, y: -157, z: 8 }, { x: -32, y: -158, z: 8 }, { x: 32, y: -160, z: 8, back: true }, { x: 92, y: -162, z: 8, back: true }],
+        more: [
+          { d: 'M -128 2 C -60 -6 40 -4 128 -8 L 128 -1 C 60 5 0 8 -128 10 Z', color: '#7a4e2c', at: [0, -156], z: 2, thick: 6, bulbs: 14, bulb: TINT.gold },
+          ...[-66, 58].map((x): Piece => ({ d: 'M 0 0 L 0 -26 L 18 -32 L 18 -7 C 18 -1 8 0 8 -6 C 8 -11 13 -11 14 -10 L 14 -22 L 4 -19 L 4 -1 C 4 5 -6 6 -6 0 C -6 -5 -1 -5 0 -4 Z', color: '#ffd24a', at: [x, -212], z: 4, thick: 2 })),
+        ],
+      };
     case 5:
-      return Array.from({ length: 5 }, (_, i) => ({ d: `${oval(0, 0, 17)} ${oval(0, 0, 10.5)}`, color: '#ffcf4a', at: [[-6, -118], [18, -40], [52, -90], [88, -30], [104, -128]][i] as [number, number], z: 7 + i, thick: 3, bulbs: 9, bulb: TINT.gold }));
+      return {
+        gift: { d: `${oval(0, 0, 22)} M -13.5 0 A 13.5 13.5 0 1 0 13.5 0 A 13.5 13.5 0 1 0 -13.5 0 Z`, color: '#ffc42e', thick: 5, paint: (g) => { line(g, '#fff3b8', 3.4, 'M -15 -9 A 17.5 17.5 0 0 1 4 -17'); line(g, 'rgba(170,90,0,0.6)', 3, 'M 15 9 A 17.5 17.5 0 0 1 -4 17'); } },
+        places: [[-92, -128], [-46, -163], [0, -176], [46, -163], [92, -128]].map(([x, y]) => ({ x: x as number, y: y as number, z: 8 })),
+      };
     case 6:
-      return [bird('#f7f4ec', '#dcd8ce', '#f08a2c', 30, 0, 1.05, (g) => line(g, 'rgba(90,120,180,0.8)', 5, 'M 12 -42 Q 24 -36 38 -42')), { d: 'M 0 0 C -12 0 -15 -11 -12 -20 C -9 -29 9 -29 12 -20 C 15 -11 12 0 0 0 Z', color: '#f6d98a', at: [92, 0], z: 9, thick: 4 }];
+      return {
+        gift: {
+          d: 'M -30 -14 C -36 -24 -28 -34 -20 -32 C -8 -36 6 -36 12 -30 C 12 -44 8 -58 16 -64 C 24 -70 32 -64 31 -57 L 43 -52 L 30 -49 C 26 -44 28 -30 26 -20 C 24 -10 10 -8 2 -8 C 6 -2 2 1 -6 1 C -14 1 -18 -4 -14 -8 C -22 -8 -28 -10 -30 -14 Z',
+          color: '#fbf7ee', thick: 3,
+          paint: (g) => {
+            dab(g, '#f0c063', 'M -20 -8.5 L 8 -8.5 L 8 3 L -20 3 Z');
+            dab(g, '#f08a2c', 'M 30 -58 L 45 -52 L 29 -48 Z');
+            dab(g, '#d5d3dd', 'M -24 -22 C -12 -32 6 -28 12 -18 C 2 -10 -16 -10 -24 -22 Z');
+            line(g, '#3f74c9', 4, 'M 11 -40 Q 19 -36 28 -40');
+            eye(g, 22, -57, 3.6, true);
+          },
+        },
+        places: row(6, 54),
+      };
     case 7:
-      return [{ d: 'M -56 0 C -66 -18 -48 -34 -20 -32 C 6 -30 20 -28 24 -44 C 28 -64 8 -78 14 -98 C 20 -116 48 -114 50 -96 L 66 -88 L 50 -84 C 40 -84 38 -76 42 -62 C 48 -36 50 -8 20 0 Z', color: '#fbf8f2', at: [46, 0], z: 8, thick: 4, bulbs: 15, bulb: TINT.white, paint: (g) => { dab(g, '#e0dce8', 'M -50 -8 C -40 -40 -6 -40 12 -18 C -6 -2 -34 0 -50 -8 Z'); dab(g, '#ef7f2e', 'M 50 -96 L 68 -88 L 50 -84 Z'); dab(g, '#1f1a28', 'M 40 -100 L 52 -96 L 50 -88 Z'); eye(g, 36, -99, 4, true); } }];
+      return {
+        gift: {
+          d: 'M -26 0 C -34 -10 -26 -20 -12 -18 C 0 -17 10 -16 12 -26 C 14 -38 2 -44 6 -55 C 10 -64 25 -63 26 -53 L 36 -49 L 26 -46 C 21 -46 20 -42 22 -35 C 26 -20 27 -4 12 0 Z',
+          color: '#fdfbf6', thick: 3,
+          paint: (g) => {
+            dab(g, '#dcd8e8', 'M -26 -5 C -20 -22 -2 -22 6 -10 C -4 0 -20 0 -26 -5 Z');
+            dab(g, '#ef7f2e', 'M 27 -53 L 38 -49 L 27 -46 Z');
+            dab(g, '#1f1a28', 'M 21 -56 L 28 -53 L 27 -49 Z');
+            eye(g, 18, -54, 3, true);
+          },
+        },
+        places: row(7, 47).map((p) => ({ ...p, y: -8 })),
+        more: [
+          {
+            d: `M -178 0 L -178 -10 ${Array.from({ length: 12 }, (_, i) => `Q ${-163 + i * 29.67} ${-22} ${-148.3 + i * 29.67} -10`).join(' ')} L 178 0 Z`,
+            color: '#2b78d0', z: 38, thick: 3, bulbs: 17, bulb: TINT.blue,
+            paint: (g) => { for (let i = 0; i < 12; i++) line(g, 'rgba(210,235,255,0.7)', 2, `M ${-172 + i * 29.67} -8 Q ${-163 + i * 29.67} -15 ${-153 + i * 29.67} -8`); },
+          },
+        ],
+      };
     case 8:
-      return [{ d: 'M -24 0 L -30 -44 L 30 -44 L 24 0 Z', color: '#b9c6da', at: [8, 0], z: 9, thick: 5, paint: (g) => { line(g, '#e9f0fb', 3, 'M -28 -34 L 28 -34 M -26 -12 L 26 -12'); dab(g, '#ffffff', oval(0, -43, 27, 5)); } }, { d: 'M -24 0 L -30 -44 L 30 -44 L 24 0 Z', color: '#c8d3e4', at: [92, 0], z: 9, thick: 5, paint: (g) => { line(g, '#eef4ff', 3, 'M -28 -34 L 28 -34 M -26 -12 L 26 -12'); dab(g, '#ffffff', oval(0, -43, 27, 5)); } }];
+      return {
+        gift: {
+          d: 'M -21 0 L -21 -15 C -25 -26 -15 -29 -6 -28.5 L 8 -28.5 C 9 -35 13 -37 18 -35.5 L 23 -39 L 23 -33 C 28 -29 28 -23 23 -21.5 C 18 -20 15 -20 14 -18 L 14 0 L 8 0 L 8 -10 L 5 -10 L 3 1 L -9 1 L -11 -10 L -14 -10 L -14 0 Z',
+          color: '#fdf8ee', thick: 3,
+          paint: (g) => {
+            dab(g, '#6a4030', 'M -18 -29 C -8 -31 -4 -24 -8 -19 C -14 -15 -20 -20 -18 -29 Z M 1 -29 C 8 -30 9 -22 4 -19 C -1 -19 -2 -26 1 -29 Z M -22 -12 L -13 -12 L -13 -6 L -22 -6 Z');
+            dab(g, '#c3d2e6', 'M -12 -10.5 L 6 -10.5 L 4 2 L -10 2 Z');
+            dab(g, '#ffffff', oval(-3, -10, 7.4, 1.8));
+            dab(g, '#f2a7a0', oval(24.5, -25.5, 4.4, 4));
+            eye(g, 17.5, -30, 2.6, true);
+          },
+        },
+        places: row(8, 45),
+        scale: 1.12,
+      };
     case 9:
-      return [0, 1].map((i) => ({ d: 'M -36 0 C -44 -8 -38 -22 -26 -24 C -12 -26 0 -14 16 -14 C 34 -14 44 -8 40 0 Z', color: '#f2a7bd', at: [16 + i * 70, i ? -4 : 0] as [number, number], z: 8, thick: 4, paint: (g: Paint) => { dab(g, '#c9587e', oval(-22, -20, 13, 5)); line(g, '#ffd9e4', 3, 'M -30 -24 C -10 -52 14 -44 4 -70 M -16 -24 C -30 -48 -34 -52 -24 -72'); } }));
+      return {
+        gift: {
+          d: 'M -2 0 L -2 -26 L -5 -26 L -12 -15 L -3 -10 L -4 -7 L -17 -14 L -9 -26 L -22 -27 C -22 -34 -20 -38 -16 -41 C -12 -48 2 -48 8 -42 C 12 -50 4 -56 4 -64 C 4 -75 21 -75 22 -65 C 22 -60 23 -58 18 -53 L 15 -60 C 14 -64 11 -64 11 -62 C 11 -56 20 -50 17 -39 L 23 -27 L 2 -26 L 2 0 Z',
+          color: '#f77fa8', thick: 3,
+          paint: (g) => {
+            dab(g, '#fff0f6', 'M -24 -37 L 20 -37 L 25 -25 L -24 -25 Z');
+            for (let x = -20; x < 24; x += 6) line(g, '#f3a9c6', 1.4, `M ${x * 0.8} -36 L ${x} -27`);
+            dab(g, '#3a2234', 'M 20 -62 L 24 -58 L 18 -52 L 16 -57 Z');
+            eye(g, 14, -67, 3, true);
+          },
+        },
+        places: row(9, 41),
+        scale: 1.05,
+      };
     case 10:
-      return [{ d: 'M -46 0 C -58 -6 -48 -16 -34 -14 C -44 -34 -24 -46 -2 -44 C 2 -58 24 -60 28 -46 C 44 -44 46 -26 32 -20 L 40 -6 L 54 -2 L 34 2 L 20 -12 L -8 -10 L -14 0 Z', color: '#58b648', at: [98, -156], z: 8, thick: 4, paint: (g) => { dab(g, '#c9ec8e', 'M -20 -14 C -4 -8 18 -10 30 -22 C 14 -16 -6 -20 -20 -14 Z'); eye(g, 14, -50, 6, true); line(g, '#2b5a20', 2.4, 'M 14 -32 Q 28 -28 38 -36'); } }];
+      return {
+        gift: {
+          d: 'M -23 0 C -29 -3 -24 -8 -17 -7 C -22 -17 -12 -23 -1 -22 C 0 -27 2 -28.5 4 -29 L 2 -39 L 7 -34 L 10 -41 L 13 -34 L 18 -39 L 15 -28 C 22 -24 24 -14 16 -10 L 20 -3 L 27 -1 L 17 1 L 10 -6 L -4 -5 L -7 0 Z',
+          color: '#5cc04c', thick: 3,
+          paint: (g) => {
+            dab(g, '#ffcf3a', 'M 0 -43 L 20 -43 L 20 -29 L 2 -29.4 Z');
+            dab(g, '#d8f29c', 'M -10 -7 C -2 -4 9 -5 15 -11 C 7 -8 -3 -10 -10 -7 Z');
+            dab(g, '#c0392f', 'M -4 -21 C -10 -20 -16 -14 -16 -8 L -9 -9 C -8 -14 -6 -17 -2 -19 Z');
+            eye(g, 8, -24.5, 3.2, true);
+            line(g, '#2b5a20', 1.4, 'M 8 -16 Q 14 -14 19 -18');
+          },
+        },
+        places: Array.from({ length: 10 }, (_, i) => {
+          const a = Math.PI * (1 - (i + 0.35) / 9.7);
+          return { x: Math.cos(a) * 158, y: -Math.max(0, Math.sin(a) * 212 - 26), z: 12, turn: Math.cos(a) * -0.85 };
+        }),
+      };
     case 11:
-      return [{ d: 'M 0 0 L 0 -58 L 11 -58 L 11 -2 L 12 -2 L 12 -66 L 23 -66 L 23 -4 L 24 -4 L 24 -74 L 35 -74 L 35 -6 L 36 -6 L 36 -82 L 47 -82 L 47 -8 L 48 -8 L 48 -90 L 59 -90 L 59 -10 Z', color: '#d39a4e', at: [72, -2], z: 10, thick: 5, paint: (g) => { dab(g, '#a8332c', 'M -2 -34 L 62 -48 L 62 -38 L -2 -24 Z'); for (let i = 0; i < 5; i++) dab(g, '#4a2a16', oval(5.5 + i * 12, -56 - i * 8, 4, 2)); } }];
+      return {
+        gift: {
+          d: 'M -12 0 C -16 -12 -12 -24 -6 -27 C -14 -30 -14 -38 -9 -41 C -15 -50 -2 -55 0 -45 L 3 -45 C 6 -54 18 -49 12 -40 C 14 -37 16 -34 16 -32 L 31 -25 L 28 -19 L 10 -27 C 14 -20 14 -8 11 0 Z',
+          color: '#a9b0c6', thick: 3,
+          paint: (g) => {
+            dab(g, '#e0a64e', 'M 14 -34 L 34 -25 L 29 -17 L 11 -25 Z');
+            for (const k of [0, 1, 2]) dab(g, '#5a3216', oval(18 + k * 4.2, -27.6 + k * 2, 1));
+            dab(g, '#b8342c', 'M -16 -1 C -16 -12 -13 -22 -7 -26 L 9 -26 C 14 -18 14 -8 12 -1 Z');
+            line(g, '#ffd24a', 1.8, 'M 1 -25 L 1 -2');
+            dab(g, '#f4b9c4', `${oval(-7, -46, 3.2)} ${oval(8.5, -45.5, 3.2)}`);
+            eye(g, 4.5, -36, 2.7, true);
+          },
+        },
+        places: row(11, 34),
+        scale: 1.08,
+      };
     default:
-      return [{ d: 'M -44 0 L -44 -44 C -44 -56 44 -56 44 -44 L 44 0 C 44 12 -44 12 -44 0 Z', color: '#c93a34', at: [102, 0], z: 11, thick: 7, bulbs: 14, bulb: TINT.gold, paint: (g) => { dab(g, '#f7ecd4', oval(0, -45, 44, 9)); line(g, '#f3c451', 4, 'M -44 -36 L -26 -4 L -8 -34 L 10 -2 L 28 -34 L 44 -6'); line(g, '#8a5a2c', 5, 'M -30 -66 L 14 -48 M 34 -68 L -4 -47'); } }];
+      return {
+        gift: {
+          d: 'M -13 0 C -16 -10 -13 -18 -8 -22 C -12 -28 -10 -36 -5 -38 C -10 -52 -7 -59 -3 -58 C 0 -57 0 -46 0 -40 L 2 -40 C 3 -48 5 -59 9 -58 C 13 -56 11 -44 8 -37 C 13 -33 12 -26 8 -22 L 18 -19 L 17 1 L -3 1 L -3 0 Z',
+          color: '#f1e4d0', thick: 3,
+          paint: (g) => {
+            dab(g, '#cf3a33', 'M -5 -18 L 20 -20 L 20 3 L -5 3 Z');
+            line(g, '#ffd24a', 1.8, 'M -4 -13 L 1 -1 L 6 -13 L 11 -1 L 17 -13');
+            dab(g, '#fff6e2', oval(7, -18, 11.5, 3));
+            line(g, '#8a5a2c', 2, 'M -8 -24 L 6 -18.5 M 12 -26 L 8 -18.5');
+            dab(g, '#f4b9c4', 'M -5 -42 C -7 -50 -5 -55 -3.4 -55 C -2 -52 -2 -46 -2 -41 Z M 5 -41 C 5 -50 8 -55 9 -54 C 10 -50 8 -44 7 -40 Z');
+            eye(g, 3, -31, 2.8, true);
+          },
+        },
+        places: row(12, 31.5),
+        scale: 1.05,
+      };
   }
 }
 
-/** A number as tall as you are, with its company and bulbs round its edge. It knows how to count to itself. */
+/** A number as tall as you are, bulbs round its edge, and with it as many as it says of what came that day. */
 export class PaintedNumber {
   readonly group = new Group();
   readonly figure: Cutout;
-  readonly friends: Cutout;
   readonly centre = new Vector3();
-  /** When it last counted one (clock, s), and how many it has. */
+  private readonly one: Cutout;
+  private readonly more: Cutout | null;
+  private readonly gifts: InstancedMesh;
+  private readonly places: Day['places'];
+  private readonly k: number;
+  /** For each: how awake it is, and how lately it was counted (1 now, 0 a while ago). */
+  private readonly level: Float32Array;
+  private readonly hop: Float32Array;
   private last = -9;
   private woke = -99;
-  private hop = 0;
 
   constructor(readonly n: number, position: Vector3, yaw: number) {
     const text = String(n);
@@ -89,7 +252,7 @@ export class PaintedNumber {
       d: DIGIT[d] as string,
       color: face,
       at: [(i - (text.length - 1) / 2) * 104 - 50, 0],
-      z: i * 2,
+      z: i * 2 - 16,
       thick: 14,
       bulbs: 13,
       bulb: BULB[(n * 5 + 2) % 6] as Color,
@@ -98,14 +261,26 @@ export class PaintedNumber {
       },
     }));
     this.figure = new Cutout(pieces, 1.25, n);
-    const off = -((text.length - 1) / 2) * 104 - 50;
-    this.friends = new Cutout(company(n).map((p) => ({ ...p, at: [(p.at?.[0] ?? 0) + off, p.at?.[1] ?? 0], z: (p.z ?? 0) + 14 })), 1.25, n + 20);
-    this.group.add(this.figure.group, this.friends.group);
+    const d = day(n);
+    this.k = 1.25 / 100;
+    this.places = d.places;
+    this.more = d.more ? new Cutout(d.more, 1.25, n + 40) : null;
+    // One of them, cut out and painted; and then as many as there are.
+    this.one = new Cutout([d.gift], 1.25 * (d.scale ?? 1), n + 20);
+    const mesh = this.one.parts[0]!.children[0] as Mesh;
+    this.gifts = new InstancedMesh(mesh.geometry, mesh.material, d.places.length);
+    this.level = new Float32Array(d.places.length);
+    this.hop = new Float32Array(d.places.length);
+    this.group.add(this.figure.group, this.gifts);
+    if (this.more) this.group.add(this.more.group);
     this.group.position.copy(position);
     this.group.rotation.y = yaw;
+    this.group.updateMatrixWorld(true);
     this.centre.copy(position).setY(1);
-    this.figure.wake(0.25);
-    this.friends.wake(0.4);
+    this.one.wake(1);
+    this.lay();
+    this.gifts.computeBoundingSphere();
+    this.update(0, 0);
   }
 
   get counting(): boolean {
@@ -116,23 +291,52 @@ export class PaintedNumber {
     this.woke = clock;
   }
 
-  /** One of its beats. */
-  beat(clock: number) {
+  /** Where the one it's counting is (world). */
+  place(i: number, out: Vector3): Vector3 {
+    const p = this.places[i % this.places.length] as Day['places'][number];
+    return this.group.localToWorld(out.set(p.x * this.k, -p.y * this.k + 0.5, (p.z ?? 0) * this.k + 0.15));
+  }
+
+  /** It counts one of them. */
+  beat(clock: number, i: number) {
     this.last = clock;
-    this.hop = 1;
+    this.hop[i % this.hop.length] = 1;
+    this.level[i % this.level.length] = 1;
+  }
+
+  private lay() {
+    this.places.forEach((p, i) => {
+      const up = Math.sin(Math.min(1, (this.hop[i] as number) * 1.15) * Math.PI);
+      SPOT.position.set(p.x * this.k, -p.y * this.k + 0.2 * up, (p.z ?? 0) * this.k);
+      SPOT.rotation.set(0, p.back ? Math.PI : 0, (p.turn ?? 0) + (p.back ? -0.12 : 0.12) * up);
+      SPOT.updateMatrix();
+      this.gifts.setMatrixAt(i, SPOT.matrix);
+      this.gifts.setColorAt(i, SHADE.setScalar(0.4 + 0.6 * (this.level[i] as number) + 0.7 * (this.hop[i] as number) ** 2));
+    });
+    this.gifts.instanceMatrix.needsUpdate = true;
+    if (this.gifts.instanceColor) this.gifts.instanceColor.needsUpdate = true;
   }
 
   update(dt: number, clock: number) {
     const up = this.woke > -50 ? Math.min(1, (clock - this.woke) * 3) : 0;
     const flash = Math.exp(-(clock - this.last) * 7);
     this.figure.wake(0.25 + 0.75 * up, flash * 0.9);
-    this.friends.wake(0.4 + 0.6 * up, flash);
-    this.hop = Math.max(0, this.hop - dt * 5.5);
-    this.friends.group.position.y = 0.16 * Math.sin(this.hop * Math.PI);
+    this.more?.wake(0.35 + 0.65 * up, flash * 0.5);
+    let moving = dt === 0;
+    for (let i = 0; i < this.hop.length; i++) {
+      if (!this.hop[i]) continue;
+      this.hop[i] = Math.max(0, (this.hop[i] as number) - dt * 3.4);
+      moving = true;
+    }
+    if (moving) this.lay();
   }
 
   dispose() {
     this.figure.dispose();
-    this.friends.dispose();
+    this.one.dispose();
+    this.more?.dispose();
+    this.gifts.dispose();
   }
 }
+const SPOT = new Object3D();
+const SHADE = new Color();

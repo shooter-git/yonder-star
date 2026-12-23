@@ -7,12 +7,14 @@ import { defaultGrade } from '../engine/post.ts';
 import { Path } from '../engine/rig.ts';
 import { shared } from '../engine/shared.ts';
 import { lerpSky, skyState, treeLine } from '../engine/sky.ts';
-import { CloudArch, heartOfLight } from '../scenes/clouds.ts';
+import { CloudArch } from '../scenes/clouds.ts';
+import { ThreeTrees } from '../scenes/threeTrees.ts';
 import { skyline } from '../scenes/distance.ts';
 import { Grove } from '../scenes/grove.ts';
 import { treeFarOff } from '../scenes/lightTree.ts';
 import { PaintedNumber } from '../scenes/numbers.ts';
 import { River } from '../scenes/river.ts';
+import { Road, ROAD_WASH } from '../scenes/road.ts';
 import { sparks, STRETCHES, TrailBelow } from '../scenes/trail.ts';
 import { Wheel } from '../scenes/wheel.ts';
 import { fir, TINT } from '../scenes/wrapped.ts';
@@ -21,7 +23,8 @@ import type { Chapter, ChapterContext, TapAction } from './types.ts';
 /**
  * VI. The Wheel — a great wheel, and a ride on it. At the top it stops, and there's the whole night at once:
  * the way you came laid out in lights, the river, the city, the dark field, and a tall tree with nothing on
- * top. Then the ground again, an arch of clouds, twelve numbers that can count, and a heart on a tree.
+ * top. Then the ground again, an arch of clouds, the twelve days of Christmas, and three trees
+ * with something written across them.
  *
  * East is +x and south is +z. The way runs west beside the river, past the wheel, and turns south; the road
  * already walked lies south and east, and the field and its tree beyond it, south-west.
@@ -41,6 +44,22 @@ const UP = 24;
 const HUSH = 4;
 const RUN = 16;
 const DOWN = 15;
+
+/** What came, by the day. */
+const DAYS = [
+  'One partridge, in a pear tree.',
+  'Two turtle doves.',
+  'Three French hens.',
+  'Four calling birds.',
+  'Five. Gold. Rings.',
+  'Six geese, laying.',
+  'Seven swans, swimming.',
+  'Eight maids, milking. The cows came by themselves.',
+  'Nine ladies, dancing.',
+  'Ten lords, leaping.',
+  'Eleven pipers, piping.',
+  'Twelve drummers, drumming.',
+];
 
 type Act = 'toward' | 'waiting' | 'boarding' | 'rising' | 'top' | 'down' | 'off' | 'ground';
 
@@ -64,7 +83,7 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
       [-92, 82],
       [-90, 96],
     ],
-    () => 6,
+    () => 5.8,
   );
   const came: [number, number][] = [[-70, 216], [-30, 206], [15, 197], [60, 182], [98, 158], [122, 124], [130, 86], [124, 48], [104, 18], [72, -2], [36, -4], [0, 0]];
   const v = new Vector2();
@@ -77,18 +96,15 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
   const water: [number, number][] = [[380, 90], [250, -34], [150, -86], [60, -106], [-40, -114], [-150, -122], [-330, -170]];
   const land: Bounds = [-134, -44, 290, 282];
   const mask = new GroundMask(land, 5);
-  mask.stroke(new Path(came, () => 6).points.filter((_, i) => i % 6 === 0).map((p) => [p.x, p.y] as [number, number]), 7, 'r', 1);
-  mask.stroke([...line, [-88, 112], [-88, 126]], 6.6, 'r', 1);
-  // The round place in front of the wheel, and up to its deck.
-  mask.stroke([[-50, -6], [-58, -8], [-62, -13]], 11, 'r', 1);
+  // All the way you came, on past the wheel (where it widens, up to the foot of its steps), and down to the dark.
+  const road = new Road([...came.slice(0, -1), ...line, [-88, 112], [-88, 126]], { bays: [{ at: [-61.5, -12.4], long: 19 }] });
+  road.pave(mask);
   mask.soften(1.6);
-  scene.add(ground({ mask, a: ctx.surface('asphalt'), aScale: 3.4, b: ctx.surface('dryGrass'), bScale: 1.8, tone: 0.9, extent: 900 }));
+  scene.add(ground({ mask, a: ctx.surface('asphalt'), aScale: 3.4, b: ctx.surface('dryGrass'), bScale: 1.8, tone: 0.92, wash: ROAD_WASH, extent: 900 }));
+  scene.add(road.curbs());
   const wet = new GroundMask([-350, -250, 760, 500], 2);
-  wet.stroke(new Path(came, () => 6).points.filter((_, i) => i % 6 === 0).map((p) => [p.x, p.y] as [number, number]), 7, 'r', 1);
-  wet.stroke([...line, [-88, 112], [-88, 126]], 6.6, 'r', 1);
-  wet.stroke([[-50, -6], [-58, -8], [-62, -13]], 11, 'r', 1);
   wet.stroke(water, 66, 'r', 1);
-  const road = { mask: wet.texture(), bounds: wet.bounds };
+  const shine = { mask: wet.texture(), bounds: wet.bounds };
   const zenith = new Color(0.0012, 0.0018, 0.0082);
   const horizon = new Color(0.009, 0.0078, 0.021);
   const river = new River(water, 76, 500, { zenith, horizon });
@@ -99,14 +115,12 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
   const solids: { x: number; z: number; r: number }[] = [];
   const thin = tier === 'low' ? 1.8 : tier === 'mid' ? 1.35 : 1;
 
-  // Lamp groups: 0 always; 1 the tree across the field; 2 the clouds; then the heart; then the way you came.
+  // Lamp groups: 0 always; 1 the tree across the field; 2 the clouds; then what's written on the trees; then the way you came.
   const TREE_CELL = 1;
   const CLOUD_CELL = 2;
-  const HEART_CELL = 3;
-  const HEART = 14;
-  const WAY_CELL = HEART_CELL + HEART;
+  const SIGN_CELL = 3;
 
-  const wheel = new Wheel(HUB, RADIUS, tier, road);
+  const wheel = new Wheel(HUB, RADIUS, tier, shine);
   scene.add(wheel.group);
   lamps.push(...wheel.frame.lamps);
   glow.push(...wheel.glow);
@@ -134,14 +148,22 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
   plant(110, 12, { height: 11, seed: 510, color: TINT.blue, leaves: 400 });
   plant(150, -11, { height: 12, seed: 513, color: TINT.gold, tips: TINT.warm, leaves: 500 });
   plant(134, 12.5, { height: 12, seed: 511, color: TINT.green, tips: TINT.blue, leaves: 400 });
-  // The one with the heart.
-  const heartTree = new Vector3(-103, 0, 113);
-  grove.plant({ x: heartTree.x, z: heartTree.z, height: 14, seed: 512, color: TINT.red, tips: TINT.red, pitch: 0.2, shine: 1.2 });
-  const heartYaw = Math.atan2(-94 - heartTree.x, 74 - heartTree.z);
-  const heartAt = heartTree.clone().add(new Vector3(Math.sin(heartYaw) * 4.4, 7.1, Math.cos(heartYaw) * 4.4));
-  lamps.push(...heartOfLight(heartAt, heartYaw, 3.5, HEART_CELL, HEART, 0.13 * thin));
-  const heartGlow = glow.length;
-  glow.push({ x: heartTree.x + Math.sin(heartYaw) * 7, z: heartTree.z + Math.cos(heartYaw) * 7, radius: 13, y: 3, color: new Color(1, 0.14, 0.5), intensity: 1 });
+  // Three trees with a line of lights strung in front of each: I, a heart, U.
+  const signFoot = new Vector3(-108.5, 0, 113);
+  const signYaw = Math.atan2(-94 - signFoot.x, 74 - signFoot.z);
+  const signAt = (right: number, front: number) => signFoot.clone().add(new Vector3(Math.cos(signYaw) * right + Math.sin(signYaw) * front, 0, -Math.sin(signYaw) * right + Math.cos(signYaw) * front));
+  const sign = new ThreeTrees(signAt(0, 4.4), signYaw, SIGN_CELL, 0.13 * thin);
+  const WAY_CELL = SIGN_CELL + sign.cells;
+  lamps.push(...sign.lamps);
+  for (const [right, height, seed, color, pitch] of [[-8.4, 13, 514, TINT.blue, 0.24], [0, 14, 512, TINT.red, 0.2], [8.6, 10.5, 515, TINT.violet, 0.3]] as const) {
+    const p = signAt(right, 0);
+    grove.plant({ x: p.x, z: p.z, height, seed, color, tips: color, pitch, shine: 1.2, brightness: color === TINT.red ? undefined : 5 });
+  }
+  const signGlow = glow.length;
+  for (const [i, color] of [new Color(0.5, 0.3, 1), new Color(1, 0.14, 0.5), new Color(1, 0.18, 0.7)].entries()) {
+    const p = signAt([-7.4, 0, 7.5][i] as number, 7);
+    glow.push({ x: p.x, z: p.z, radius: i === 1 ? 12 : 9, y: 3, color, intensity: i === 1 ? 1 : 0.7 });
+  }
 
   // The way you came, the tree at the start of it, and the bats.
   const way = new TrailBelow(came, WAY_CELL, tier, grove, glow);
@@ -174,7 +196,7 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
     solids.push({ x: p.x, z: p.z, r: 2 });
   }
 
-  // One to twelve, down the left of the road, with little firs between.
+  // The twelve days of Christmas, down the left of the road, with little firs behind.
   const numbers: PaintedNumber[] = [];
   for (let n = 1; n <= 12; n++) {
     const s = FIRST + (n - 1) * APART + (n > 9 ? (n - 9) * 0.5 : 0);
@@ -186,7 +208,7 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
     solids.push({ x: p.x, z: p.z, r: n > 9 ? 1.6 : 1.1 });
     glow.push({ x: p.x + (q.x - p.x) * 0.2, z: p.z + (q.z - p.z) * 0.2, radius: 3.6, y: 0.8, color: TINT.warm, intensity: 0.55 });
     if (n < 12) {
-      const f = at(s + APART / 2, -6.6, 0);
+      const f = at(s + APART / 2 + (n > 9 ? 0.25 : 0), -8.4, 0);
       lamps.push(...fir(f.x, f.z, 1.7 + ((n * 7) % 5) * 0.14, TINT.white, n + 40, 3.4));
     }
   }
@@ -196,7 +218,7 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
     for (let k = 0; k < 13; k++) lamps.push({ at: new Vector3(-88 + Math.cos(a) * (1.2 + k * 0.5), 0.2 + Math.sin(a) * (1.2 + k * 0.5), 140), color: k === 12 ? TINT.blue : TINT.white, size: 0.07, brightness: 4 });
   }
 
-  const lights = new Lamps(lamps, { cells: WAY_CELL + STRETCHES, road: { ...road, every: tier === 'high' ? 6 : tier === 'mid' ? 10 : 16 } });
+  const lights = new Lamps(lamps, { cells: WAY_CELL + STRETCHES, road: { ...shine, every: tier === 'high' ? 6 : tier === 'mid' ? 10 : 16 } });
   scene.add(lights.mesh);
   scene.add(skyline(500));
   scene.add(treeLine({ radius: 470, height: 13, color: new Color(0.004, 0.005, 0.012), under: new Color(0.014, 0.009, 0.026), seed: 18 }));
@@ -229,11 +251,31 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
   const lean = new Vector2();
   const said = new Set<string>();
   const seen = new Set<string>();
-  const counts: { n: PaintedNumber; at: number; index: number }[] = [];
+  const counts: { n: PaintedNumber; at: number; index: number; again?: boolean }[] = [];
+  /** When the last of them has been counted (the music's clock), and when they were all gone back over. */
+  let countedOut = 1e9;
+  let back2 = -1;
+  const count = (num: PaintedNumber, now: number, volume: number) => {
+    if (!num.counting) {
+      num.wake(clock);
+      ui.say(DAYS[num.n - 1] as string, num.n === 5 ? 4.4 : 4);
+    }
+    const start = Math.ceil((now + 0.12) * 2) / 2;
+    const each = num.n < 5 ? 0.5 : num.n === 5 ? 0.75 : 0.25;
+    const beat = audio.beat();
+    for (let k = 0; k < num.n; k++) {
+      counts.push({ n: num, at: start + k * each, index: k });
+      if (beat) audio.note('patch', k < 10 ? k : k - 2, beat.began + start + k * each, { at: num.place(k, spot).clone(), volume: k === 0 ? volume : volume * 0.8 });
+    }
+    if (num.n === 12) countedOut = start + num.n * each + 0.4;
+  };
   const go = (a: Act) => {
     act = a;
     t = 0;
   };
+  /** When the first letter of what's on the trees comes on (the music's clock), and how many have. */
+  let signed = 1e9;
+  let written = 0;
   const once = (what: string, text: string, seconds = 5) => {
     if (said.has(what)) return;
     said.add(what);
@@ -299,6 +341,9 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
     scene,
     path,
     solids,
+    get engaged() {
+      return act === 'ground' && walker.s > FIRST - 14.5;
+    },
     music: 'wheel',
     ambience: 'field',
     steps: 'step-gravel',
@@ -468,45 +513,80 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
           const num = numbers[n] as PaintedNumber;
           star.target.copy(num.centre).setY(2.35 + 0.4 * Math.abs(Math.sin(clock * 3.4)));
         } else at(lead, Math.sin(clock * 0.9) * 1.4, 1.2 + 0.5 * Math.abs(Math.sin(clock * 3)), star.target);
-        if (s > FIRST - 8) once('numbers', 'Twelve numbers. Each one can count as far as itself.', 6);
+        if (s > FIRST - 14.5) once('numbers', 'The twelve days of Christmas. The animals are playing all the parts.', 5.6);
         if (s > FIRST - 5) notice('numbers', numbers[1]!.centre.clone().setY(1.2), 5);
-        if (s > path.length - 32) once('heart', 'Somebody has drawn a heart on a whole tree.', 6);
-        if (s > path.length - 34) notice('heart', heartAt, 9);
+        // It counts them with you: along the row, one to a note.
+        const counting = counts[0];
+        if (counting && !counting.again && now < counting.at + 0.2) {
+          star.agility = 9;
+          star.target.copy(counting.n.place(counting.index, spot)).y += 0.35;
+        }
+        // And from the last of them all the way back to the first, as the song goes.
+        if (back2 < 0 && numbers[11]!.counting && now > countedOut) {
+          back2 = Math.ceil((now + 0.3) * 2) / 2;
+          ui.say('And then all of it again, the other way.', 4.6);
+          const beat = audio.beat();
+          for (let i = 11; i >= 0; i--) {
+            const when = back2 + (11 - i) * 0.25;
+            for (let k = 0; k <= i; k++) counts.push({ n: numbers[i] as PaintedNumber, at: when + k * 0.012, index: k, again: true });
+            if (beat) audio.note('patch', i % 10, beat.began + when, { at: (numbers[i] as PaintedNumber).centre, volume: 1 });
+          }
+          walker.glance((numbers[9] as PaintedNumber).centre, 3.6);
+        }
+        // Across three trees, a letter at a time; and this one it can read.
+        if (s > path.length - 26 && signed > 1e8 && back2 >= 0 && now > back2 + 3.6) signed = Math.ceil((now + 1.6) / 2) * 2;
+        const read = now - signed;
+        if (read > -9) {
+          notice('sign', sign.letters[1] as Vector3, 14);
+          once('sign', 'Somebody has written something across three trees.', 6);
+          if (read < 8) {
+            const n = read < 1.2 ? 0 : read < 3.2 ? 1 : 2;
+            star.agility = 4.5;
+            star.target.copy(sign.letters[n] as Vector3).y += [4.1, 4.4, 3.4][n]! + 0.3 * Math.abs(Math.sin(clock * Math.PI));
+          } else if (read < 13) {
+            // To somebody asleep, first.
+            star.agility = 4;
+            star.target.copy(ctx.small.position).add(spot.set(0.1, 0.42 + 0.05 * Math.sin(clock * 5), 0));
+            if (!said.has('told')) ctx.small.startle(0.5);
+          } else if (read < 18) star.target.set(walker.position.x - Math.sin(walker.yaw - 0.1) * 2.1, 1.75 + 0.12 * Math.abs(Math.sin(clock * 4)), walker.position.z - Math.cos(walker.yaw - 0.1) * 2.1);
+          if (read > 5.4) once('reads', 'The Star can read this one. It gets every word right.', 5.4);
+          if (read > 11.6) once('told', 'It reads it to the Small Light. Then it reads it to you.', 6);
+        }
       }
       if (act !== 'boarding' && act !== 'rising') ride = 0;
       const turning = act === 'toward' || act === 'waiting' || act === 'ground';
       if (turning) wheel.speed += (0.14 - wheel.speed) * (1 - Math.exp(-dt * 0.5));
       wheel.update(dt, clock, song ? song.time : now, act === 'rising' || act === 'top' || act === 'down' || act === 'off');
 
-      // Each number counts itself, evenly over a bar, as you come by.
+      // Each number counts what came that day as you come by: one to a beat at first, and faster when there are more.
       numbers.forEach((num, i) => {
-        const near = Math.abs(s - (FIRST + i * APART + (i > 8 ? (i - 8) * 0.5 : 0))) < 3.4;
-        if (near && !num.counting && act === 'ground') {
-          num.wake(clock);
-          const start = Math.ceil((now + 0.12) * 2) / 2;
-          const beat = audio.beat();
-          for (let k = 0; k < num.n; k++) {
-            const when = start + (k / num.n) * 2;
-            counts.push({ n: num, at: when, index: k });
-            const note = [0, 2, 4, 5, 7, 9, 8, 6, 5, 3, 4, 6][(k + i) % 12] as number;
-            if (beat) audio.note('patch', note, beat.began + when, { at: num.centre, volume: k === 0 ? 1 : 0.72 });
-          }
+        // (from far enough back that they're in front of you; and walking with us, you turn to look)
+        const to = FIRST + i * APART + (i > 8 ? (i - 8) * 0.5 : 0) - s;
+        if (to < 8.2 && to > -3 && !num.counting && act === 'ground') {
+          count(num, now, 0.95);
+          walker.glance(num.centre, 4.6);
         }
         num.update(dt, clock);
       });
       for (let i = counts.length - 1; i >= 0; i--) {
         const c = counts[i] as (typeof counts)[number];
         if (now >= c.at) {
-          c.n.beat(clock);
+          c.n.beat(clock, c.index);
           counts.splice(i, 1);
         }
       }
 
-      // The heart beats: twice, and a rest, in time.
+      // The heart beats: twice, and a rest, in time; and what's either side of it, with it.
       const b = ((now % 2) + 2) % 2;
       const thump = Math.exp(-b * 7) + 0.7 * (b > 0.42 ? Math.exp(-(b - 0.42) * 7) : 0);
-      for (let i = 0; i < HEART; i++) lights.set(HEART_CELL + i, 0.55 + 0.9 * thump, thump * 0.25);
-      ctx.glow.setLevel(heartGlow, 0.6 + 0.8 * thump);
+      const read = now - signed;
+      sign.update(read, read > 6 ? thump : 0, (cell, level, flash) => lights.set(cell, level, flash), (i, level) => ctx.glow.setLevel(signGlow + i, level));
+      for (let i = 0; i < 3; i++) {
+        if (read < i * 2 || written !== i) continue;
+        written++;
+        const beat = audio.beat();
+        if (beat) for (const k of [0, 1, 2]) audio.note('patch', [0, 2, 4, 2, 5, 7, 4, 7, 9][i * 3 + k] as number, beat.began + signed + i * 2 + k * 0.25, { at: sign.letters[i], volume: 0.95 });
+      }
       lights.set(CLOUD_CELL, 0.75 + 0.25 * Math.sin(clock * 0.8), 0);
       lights.set(TREE_CELL, 0.12 + 0.95 * high, 0);
       way.update(dt, (cell, level, flash) => lights.set(cell, level, flash));
@@ -531,23 +611,18 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
         };
       if (act === 'waiting' && offer && ray.distanceToPoint(spot.set(HUB.x, 2.6, HUB.z)) < 3) return board;
       for (const n of numbers)
-        if (n.centre.distanceTo(ray.origin) < 12 && ray.distanceToPoint(n.centre) < 0.9)
-          return () => {
-            const now = time();
-            const beat = audio.beat();
-            for (let k = 0; k < n.n; k++) {
-              const when = now + 0.05 + (k / n.n) * 2;
-              counts.push({ n, at: when, index: k });
-              if (beat) audio.note('patch', [0, 2, 4, 5, 7, 9][k % 6] as number, beat.began + when, { at: n.centre, volume: 0.8 });
-            }
-            if (!n.counting) n.wake(clock);
-          };
+        if (n.centre.distanceTo(ray.origin) < 12 && ray.distanceToPoint(n.centre) < 0.9) return () => count(n, time(), 0.85);
       return null;
     },
 
     cue(moment) {
       withdraw();
-      const to = { wheel: 6, seat: BOARD - 6, ride: BOARD, clouds: CLOUDS - 14, numbers: FIRST - 4, seven: FIRST + 5.4 * APART, heart: path.length - 30, end: path.length - 12 }[moment];
+      signed = 1e9;
+      written = 0;
+      counts.length = 0;
+      countedOut = moment === 'sign' ? 0 : 1e9;
+      back2 = moment === 'sign' ? 0 : -1;
+      const to = { wheel: 6, seat: BOARD - 6, ride: BOARD, clouds: CLOUDS - 14, numbers: FIRST - 4, seven: FIRST + 5.4 * APART, sign: path.length - 31, end: path.length - 12 }[moment];
       if (to !== undefined) {
         walker.carried = null;
         walker.setPath(path, to);
@@ -574,7 +649,8 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
       }
     },
 
-    finished: () => act === 'ground' && walker.s > path.length - 5,
+    // (not before it's finished reading to you)
+    finished: () => act === 'ground' && walker.s > path.length - 5 && time() > signed + 14,
 
     dispose() {
       withdraw();

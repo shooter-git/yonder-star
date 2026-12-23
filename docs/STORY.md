@@ -1,6 +1,6 @@
 # Yonder Star: the story
 
-*Storyboard, third draft: as built.*
+*Storyboard, fourth draft: as built.*
 
 > On the longest nights of the year, there's a tree in the park made of nothing but light. Stand
 > under it, hold on tight, look straight up and spin, and the whole sky turns into a kaleidoscope.
@@ -11,7 +11,7 @@ it home across a dark field. One continuous walk in eight chapters, about half a
 pace. You can stop anywhere, and "Walk with me" will walk it for you.
 
 The night begins and ends in the same field. The first time you cross it, it's dark. The last time,
-someone has lit the way.
+someone has lit the way, and everybody goes home together.
 
 ## The Star
 
@@ -121,7 +121,16 @@ A snow-roofed **workshop**, a tent with a red mailbox, and a little **train full
 platform with a clock. The Small Light stirs here, and the Star shows it everything.
 
 - **Do:** write a letter and post it. Letters are kept, and hang as tiny lights in the last chapter.
-- Pull the cord and the train's lamps come on, car by car.
+- Pull the cord and the train's lamps come on, letter by letter: B, O, O, K, S.
+
+The books are free. There are three on the counter, and you choose: *A Bat Named Tuesday*, *Soup, Mostly*, or
+*The Moon Went Home*. The Star can't read yet, which has never stopped it. It opens the book upside down, turns it
+round, and reads to you anyway, following the squiggles with a small light; and the pictures **move**, and it
+climbs in among them. It hangs upside down beside the bat. It falls in the soup. It walks the moon home by the hand and
+tucks it in. Each book is half a minute long and has a song of its own. By the end of it, one of the squiggles has turned
+into a word, and that's a word the Star knows.
+
+- **Do:** choose a book, and another if you like. Touch the page while it's in there.
 
 Then the road curves into a tunnel that is gold on one side and deep blue on the other, with **bats** of
 green and red light fixed among the bulbs. The Star flies in too fast. One bat blinks. Then all of them
@@ -139,8 +148,14 @@ The Star sees the tree. It's the first time it has been still.
 
 - **Do:** ride the wheel. Look around as long as you like. The biggest moment in the music is here.
 
-On the ground again: an arch of clouds, a row of tall painted **numbers, one to twelve**, each with its own
-bird or drum or dancer, and a red tree with a **heart** drawn across it in pink light.
+On the ground again: an arch of clouds, and then the **twelve days of Christmas**, a row of tall painted numbers
+with as many beside each as it says: a partridge in a pear tree, two doves, three hens in berets, all the way to
+twelve drummers. There's nobody about, so the animals are playing all the parts: cows for the maids, flamingos for
+the ladies, frogs for the lords, mice for the pipers, rabbits for the drummers. The Star counts every one of them, a note
+each, and after the twelfth they all go off again the other way, back to the partridge.
+
+And last, three trees, with something written across them in pink light, one piece to a tree: **I ♥ U**. It lights one
+at a time as the Star gets to it. It can read this one. It reads it to the Small Light, and then it reads it to you.
 
 ## VII. The Star Tunnel
 
@@ -175,11 +190,24 @@ over your heads.
 
 And in the middle of it, the Small Light wakes. It looks up.
 
-The Star lets go first. It climbs, string by string, gold ring by gold ring, and the top of the tree comes back
-on, and every light you have passed tonight answers once, all the way to the river.
+When you let go, the two of them go round and round each other all the way to the edge of the tree, because there's
+such a lot to tell.
 
-You walk the last lanterns to where the cars are parked. If you look back, it's still there. If you wait,
-it draws you something: a big star and a small one, side by side, holding hands.
+Then the Star stops, and looks back. The tree still has nothing on top. So it gives the tree **a star of its own**:
+a little new one, made of a bit of its own light. The three of you stand side by side and watch it climb, string by
+string, gold ring by gold ring, until the top of the tree comes back on, and every light you have passed tonight
+answers once, all the way to the river.
+
+That one belongs to the tree. This one is coming home with you.
+
+It runs ahead, to find the car. And this time, somebody small runs after it.
+
+It finds the car before you do, and turns round to tell you where it is. While somebody looks for the keys, it draws
+you one more thing, high up beside the tree: a big star and a small one, side by side, holding hands. Then it comes
+straight back down and lands next to the small one, the keys are found, and everybody gets in. The last thing you see
+is a black minivan in a dark car park, lit up from the inside, with two lights in the back: the big one behind the
+passenger's seat, and the small one behind the driver's. One of them is still talking.
+Then it opens the book it brought from the train, and reads to the other one.
 
 - **Do:** walk slowly. Take the Star's hands. There's nothing to solve here.
 

@@ -25,8 +25,8 @@ The story, chapter by chapter, is in [docs/STORY.md](docs/STORY.md).
 | II | The Gate and the Tunnel of Colors | A very tall guard with a very serious jaw; then a quilt of ten thousand lights, with a note in every patch. |
 | III | The Sugar Road | Candy canes, gumdrops and a gingerbread gatehouse. It tries one of everything, and gets stuck in the window. |
 | IV | The Wrapped Trees | Every branch of every tree, drawn in light. Stand still under one and it sings. |
-| V | The North Pole and the Bat Tunnel | Write a letter and post it, ring the bell on a train full of books, and find out what's in the roof. |
-| VI | The Wheel | All of it, all at once. |
+| V | The North Pole and the Bat Tunnel | Write a letter and post it. Ring the bell on a train full of books and choose one: the star can't read yet, but it can climb in. Then find out what's in the roof. |
+| VI | The Wheel | All of it, all at once. Then the twelve days of Christmas, counted properly, and something written across three trees. |
 | VII | The Star Tunnel | Everything in here is a star, and one of them is hiding. Listen for it. |
 | VIII | The Lantern Field | Paper lanterns, all the way home. |
 
@@ -68,10 +68,20 @@ piece was designed for this walk.
 - The engine grew out of [Hallowed Lanterns](https://github.com/shooter-git/hallowed-lanterns), an
   October night by the same hands.
 - Drawn with [three.js](https://threejs.org) (MIT).
-- Music composed, played and mixed in [HO[LO] Desk](https://github.com/shooter-git/holo-desk). Some of
-  its instruments are the [University of Iowa Musical Instrument Samples](https://theremin.music.uiowa.edu/MIS.html)
-  and [Ethan Winer's](https://ethanwiner.com) instrument samples, both free to use; the rest are
-  commercial libraries, played under licence and not included here.
+- Music composed, played and mixed in [HO[LO] Desk](https://github.com/shooter-git/holo-desk). Its
+  instruments come from:
+  - [Greg Sullivan's E-Pianos](https://github.com/sfzinstruments/GregSullivan.E-Pianos), mapped by kinwie
+    ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)), trimmed and mixed for HO[LO];
+  - [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) and the
+    [Versilian Community Sample Library](https://github.com/sgossner/VCSL) by Versilian Studios, the
+    [FreePats](https://freepats.zenvoid.org) guitars, bass, accordion and upright piano, and Karoryfer
+    Lecolds' [Swirly](https://github.com/sfzinstruments/karoryfer.swirly-drums) and
+    [Unruly Drums](https://github.com/sfzinstruments/karoryfer.unruly-drums) (all CC0);
+  - the [University of Iowa Musical Instrument Samples](https://theremin.music.uiowa.edu/MIS.html) and
+    [Ethan Winer's](https://ethanwiner.com) instrument samples, both free to use;
+  - HO[LO]'s own synthesizers, and commercial libraries played under licence and not included here.
+- The handwriting on the letters: [Kalam](https://github.com/itfoundry/kalam) by the Indian Type Foundry,
+  under the [SIL Open Font License](src/fonts/OFL-Kalam.txt).
 - Footsteps and night air: recordings by Joseph Sardin,
   [BigSoundBank.com](https://bigsoundbank.com).
 

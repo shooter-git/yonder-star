@@ -140,7 +140,12 @@ export class LetterTent {
     // The letter itself.
     const paper = kit.keep(glowlit(new MeshStandardMaterial({ color: 0xfff3df, roughness: 0.8, emissive: 0xffe2b0, emissiveIntensity: 0.35, side: 2 }), { key: 'paper', glow: 1.2 }));
     kit.part(new PlaneGeometry(0.3, 0.2), 0xffffff, {}, paper, this.envelope);
-    kit.part(new CircleGeometry(0.028, 16), 0xc0161c, { z: 0.004 }, gloss, this.envelope);
+    for (const e of [-1, 1]) {
+      kit.box(0.172, 0.0035, 0.002, 0xa9835a, { x: e * 0.075, y: 0.05, z: 0.002, rz: e * 0.588 }, gloss, this.envelope);
+      kit.box(0.166, 0.0025, 0.002, 0xc4a377, { x: e * 0.079, y: -0.055, z: 0.001, rz: e * -0.52 }, gloss, this.envelope);
+    }
+    kit.part(new CircleGeometry(0.031, 11), 0xc0161c, { z: 0.004 }, gloss, this.envelope);
+    kit.part(new CircleGeometry(0.017, 5), 0xf08a6c, { z: 0.006, rz: Math.PI / 10 }, gloss, this.envelope);
     this.envelope.visible = false;
 
     kit.done();

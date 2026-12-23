@@ -100,6 +100,8 @@ export class Walker {
   speed = 1.6;
   /** The pace of "Walk with me" (m/s): an unhurried stroll. */
   autoSpeed = 0.8;
+  /** How much of that pace: 0 stands still a while (somebody's being read to), 1 walks on. */
+  linger = 1;
   eyeHeight = 1.5;
   /** Sitting (lower eyes, no walking). */
   seated = false;
@@ -219,21 +221,22 @@ export class Walker {
   }
 
   /** Something worth turning to for a while (see `glance`). */
-  private notice: { at: Vector3; until: number } | null = null;
+  private notice: { at: Vector3; until: number; back: boolean } | null = null;
 
   /**
    * Something's happening over there. Walking with us, you turn to it for `seconds` and then back to the way;
    * standing still, the view only turns as far as it must for you to see it. Never while you're looking
-   * around or walking yourself.
+   * around or walking yourself. (`back`: even if it means walking backward for a bit, to get it all in.)
    */
-  glance(at: Vector3, seconds = 4) {
-    this.notice = { at: at.clone(), until: this.now + seconds };
+  glance(at: Vector3, seconds = 4, back = false) {
+    this.notice = { at: at.clone(), until: this.now + seconds, back };
   }
 
   /** Puts you on a path, at distance `s`, facing along it. */
   setPath(path: Path, s = 0, lateral = 0) {
     this.glide = null;
     this.notice = null;
+    this.linger = 1;
     this.path = path;
     const p = new Vector2();
     const t = new Vector2();
@@ -336,15 +339,16 @@ export class Walker {
       const dist = Math.hypot(dx, dz);
       const want = Math.atan2(-dx, -dz);
       if (!this.lookedRecently(2.5)) {
-        // (never so far round that you'd be walking backward)
+        // (never so far round that you'd be walking backward, unless that's what it's for)
+        const far = this.notice?.back ? Math.PI : 1.35;
         let d = want - this.yaw;
-        if (see) d += Math.max(-1.35, Math.min(1.35, Math.atan2(Math.sin(see.yaw - want), Math.cos(see.yaw - want))));
+        if (see) d += Math.max(-far, Math.min(far, Math.atan2(Math.sin(see.yaw - want), Math.cos(see.yaw - want))));
         d = Math.atan2(Math.sin(d), Math.cos(d));
         this.yaw += d * (1 - Math.exp(-dt * 1.4));
         this.pitch += ((see?.pitch ?? 0.06) - this.pitch) * (1 - Math.exp(-dt * 1.0));
       }
       // Walk toward the goal, relative to where we're facing.
-      const f = Math.min(1, dist / 1.2) * (this.autoSpeed / this.speed);
+      const f = Math.min(1, dist / 1.2) * ((this.autoSpeed * this.linger) / this.speed);
       const rel = want - this.yaw;
       mx = -Math.sin(rel) * f;
       my = Math.cos(rel) * f;

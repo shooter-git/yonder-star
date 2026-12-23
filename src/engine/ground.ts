@@ -66,6 +66,23 @@ export class GroundMask {
     c.restore();
   }
 
+  /** Fills an outline in one channel, adding to what's there. */
+  fill(outline: [number, number][], channel: 'r' | 'g' | 'b', amount = 1) {
+    const c = this.ctx;
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    const v = Math.round(255 * amount);
+    c.fillStyle = channel === 'r' ? `rgb(${v},0,0)` : channel === 'g' ? `rgb(0,${v},0)` : `rgb(0,0,${v})`;
+    c.beginPath();
+    outline.forEach(([x, z], i) => {
+      const [px, py] = this.px(x, z);
+      i ? c.lineTo(px, py) : c.moveTo(px, py);
+    });
+    c.closePath();
+    c.fill();
+    c.restore();
+  }
+
   /** A soft round blob in one channel. */
   blob(x: number, z: number, radius: number, channel: 'r' | 'g' | 'b', amount = 1) {
     const c = this.ctx;
@@ -110,6 +127,24 @@ export class GroundMask {
   }
 }
 
+/**
+ * How every light round about falls on a dry road: no reflections, only their colours, soft and wide,
+ * from further off than the light on the grass comes (`ysWash`, given a place). And under the night sky
+ * alone it's grey, not blue: a blue road looks like ice (`ysDry`, given what the sky lends it).
+ */
+export const WASH = /* glsl */ `
+vec3 ysWash(vec3 p) {
+  vec3 c = vec3(0.0);
+  for (int i = 0; i < 6; i++) {
+    float a = float(i) * 1.0472 + 0.4;
+    c += ysGlow(p + vec3(cos(a), 0.0, sin(a)) * (i % 2 == 0 ? 4.5 : 9.0));
+  }
+  return c / 6.0;
+}
+vec3 ysDry(vec3 c) {
+  return mix(c, dot(c, vec3(0.3, 0.45, 0.25)) * vec3(1.12, 1.0, 0.98), 0.72);
+}`;
+
 /** Ice crystals in the snow (see `sparkle`). */
 const SPARKLE: [string, string] = [
   '#include <emissivemap_fragment>',
@@ -152,6 +187,8 @@ export function ground(options: {
   tone?: number;
   /** How much of a second, larger scale of `a` is mixed in, so a wide path never shows its tiling (0–1). */
   aMix?: number;
+  /** How much of the colour of the lights round about lies on `a` (a dry road), over what falls on it directly. */
+  wash?: number;
   /** Ice crystals (snow): tiny glints that come and go as you move, wherever there's light. */
   sparkle?: boolean;
 }): Mesh {
@@ -166,7 +203,7 @@ export function ground(options: {
   skirtGeo.rotateX(-Math.PI / 2);
   skirtGeo.translate(minX + sx / 2, -0.12, minZ + sz / 2);
   const material = glowlit(new MeshStandardMaterial({ roughness: 1, metalness: 0 }), {
-    key: options.sparkle ? 'ground-sparkle' : 'ground',
+    key: options.sparkle ? 'ground-sparkle' : options.wash ? 'ground-road' : 'ground',
     glow: 1,
     uniforms: {
       tA: { value: options.a.albedo },
@@ -179,6 +216,7 @@ export function ground(options: {
       uMaskBounds: { value: options.mask.bounds },
       uTone: { value: options.tone ?? 1 },
       uMixA: { value: options.aMix ?? 0 },
+      uWash: { value: options.wash ?? 0 },
     },
     fragmentPars: /* glsl */ `
       uniform sampler2D tA;
@@ -193,6 +231,8 @@ export function ground(options: {
       uniform float uMixA;
       float ysRough;
       float ysW;
+      uniform float uWash;
+      ${options.wash ? WASH : ''}
     `,
     fragment: [
       [
@@ -227,6 +267,14 @@ export function ground(options: {
       ],
       ['#include <roughnessmap_fragment>', 'float roughnessFactor = ysRough;'],
       ...(options.sparkle ? [SPARKLE] : []),
+      ...(options.wash
+        ? [['#include <lights_fragment_end>', /* glsl */ `#include <lights_fragment_end>
+if (ysW > 0.01) {
+  reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, ysDry(reflectedLight.directDiffuse), ysW);
+  reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, ysDry(reflectedLight.indirectDiffuse), ysW);
+  reflectedLight.indirectDiffuse += diffuseColor.rgb * ysWash(vYsWorld) * uWash * ysW;
+}`] as [string, string]]
+        : []),
       [
         '#include <normal_fragment_maps>',
         /* glsl */ `

@@ -186,7 +186,7 @@ vec4 surface(vec2 uv, out float height) {
 }
 `;
 
-/** Old park road: grey stones in tar, worn pale along the middle, a crack here and there. */
+/** Old park road, bone dry: grey stones in tar, worn pale, a fine crack here and there. */
 export const ASPHALT = /* glsl */ `
 vec4 surface(vec2 uv, out float height) {
   vec3 stones = voronoiP(uv * 120.0, 120.0, 3.0);
@@ -194,13 +194,13 @@ vec4 surface(vec2 uv, out float height) {
   float worn = fbmP(uv * 5.0, 5.0);
   float stone = smoothstep(0.0, 0.22, stones.y) * (0.45 + 0.55 * stones.z);
   height = stone * 0.5 + grit * 0.25;
-  vec3 col = mix(vec3(0.085, 0.085, 0.1), vec3(0.25, 0.24, 0.25), stone * 0.62 + worn * 0.32);
+  vec3 col = mix(vec3(0.14, 0.122, 0.1), vec3(0.4, 0.35, 0.29), stone * 0.62 + worn * 0.32);
   vec2 bend = vec2(fbmP(uv * 12.0, 12.0), fbmP(uv * 12.0 + 6.0, 12.0)) * 0.12;
   vec3 slab = voronoiP(uv * 3.0 + bend, 3.0, 8.0);
-  float crack = (1.0 - smoothstep(0.0, 0.014, slab.y)) * smoothstep(0.42, 0.55, worn);
-  col = mix(col, vec3(0.025), crack * 0.85);
-  height -= crack * 0.4;
-  return vec4(col * (0.8 + 0.4 * grit), 0.6);
+  float crack = (1.0 - smoothstep(0.0, 0.007, slab.y)) * smoothstep(0.52, 0.62, worn);
+  col = mix(col, vec3(0.05), crack * 0.5);
+  height -= crack * 0.25;
+  return vec4(col * (0.8 + 0.4 * grit), 0.97);
 }
 `;
 

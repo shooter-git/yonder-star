@@ -9,6 +9,7 @@ import { shared } from '../engine/shared.ts';
 import { lerpSky, skyState, treeLine } from '../engine/sky.ts';
 import { Gingerbread, globes, Sweets } from '../scenes/candy.ts';
 import { skyline } from '../scenes/distance.ts';
+import { Road, ROAD_WASH } from '../scenes/road.ts';
 import { barkMaterial, drops, fir, leaves, TINT, wrap } from '../scenes/wrapped.ts';
 import type { Chapter, ChapterContext, TapAction } from './types.ts';
 
@@ -45,7 +46,7 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
       [118, 15.5],
       [128, 25],
     ],
-    (s) => (s < 14 ? 8.4 : s < LANE[1] + 6 ? 7 : s < 88 ? 6.6 : 8.4),
+    () => 5.8,
   );
   const v = new Vector2();
   const tangent = new Vector2();
@@ -58,9 +59,11 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
   };
   const line: [number, number][] = path.points.filter((_, i) => i % 6 === 0).map((p) => [p.x, p.y]);
   const mask = new GroundMask(bounds, 7);
-  mask.stroke([[-40, -4], [-18, -1.4], ...line, [140, 38], [152, 54]], 9.8, 'r', 1);
+  const road = new Road([[-40, -4], [-18, -1.4], ...line, [140, 38], [152, 54]]);
+  road.pave(mask);
   mask.soften(1.5);
-  scene.add(ground({ mask, a: ctx.surface('asphalt'), aScale: 3.4, b: ctx.surface('dryGrass'), bScale: 1.8, tone: 0.92, extent: 380 }));
+  scene.add(ground({ mask, a: ctx.surface('asphalt'), aScale: 3.4, b: ctx.surface('dryGrass'), bScale: 1.8, tone: 0.92, wash: ROAD_WASH, extent: 380 }));
+  scene.add(road.curbs());
 
   const lamps: Lamp[] = [];
   const glow: GlowLight[] = [];
@@ -160,7 +163,7 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
   lamps.push(...planets.lamps);
   for (const [i, h] of hung.entries()) if (i % 3 === 0) glow.push({ x: h.at.x, z: h.at.z, radius: 5, y: 3, color: h.color, intensity: 0.28 });
 
-  const lights = new Lamps(lamps, { road: { mask: mask.texture(), bounds: mask.bounds, every: tier === 'high' ? 5 : tier === 'mid' ? 8 : 14 } });
+  const lights = new Lamps(lamps);
   scene.add(lights.mesh);
 
   scene.add(skyline(560));
@@ -213,9 +216,9 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
     const g = sweets.gumdrops[i];
     if (!g) return;
     sweets.ring(i);
-    // (on the music's next sixteenth, so whatever you play fits)
+    // (on the music's next third of a beat: this song skips, long-short, and whatever you play fits)
     const b = audio.beat();
-    if (b) audio.note('gumdrop', i % 10, b.began + Math.ceil((b.now - b.began) / 0.125) * 0.125, { volume, at: g.at });
+    if (b) audio.note('gumdrop', i % 10, b.began + Math.ceil((b.now - b.began) * 6) / 6, { volume, at: g.at });
     else void audio.sfxIndex('gumdrop', i % 10, { volume, at: g.at });
   };
   const free = () => {

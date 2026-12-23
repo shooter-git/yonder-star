@@ -117,6 +117,18 @@
    "loopSeconds": 32,
    "loopStart": 80,
    "tailSeconds": 4
+  },
+  "book-bat": {
+   "file": "music/book-bat.mp3",
+   "title": "A Bat Named Tuesday"
+  },
+  "book-soup": {
+   "file": "music/book-soup.mp3",
+   "title": "Soup, Mostly"
+  },
+  "book-moon": {
+   "file": "music/book-moon.mp3",
+   "title": "The Moon Went Home"
   }
  },
  "ambience": {

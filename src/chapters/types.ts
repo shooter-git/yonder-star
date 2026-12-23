@@ -71,6 +71,8 @@ export interface Chapter {
   /** Called when you arrive (the picture is still faded; it clears over the next seconds). */
   enter(): void;
   update(dt: number, time: number): void;
+  /** True while the Star has something to do here, and shouldn't come back just to look at you. */
+  readonly engaged?: boolean;
   /** What tapping along this ray would do, if anything. */
   pick(ray: Ray): TapAction | null;
   /** Jumps to a named moment (while developing only). */

@@ -10,6 +10,7 @@ import { lerpSky, skyState, treeLine } from '../engine/sky.ts';
 import { globes } from '../scenes/candy.ts';
 import { skyline } from '../scenes/distance.ts';
 import { struts } from '../scenes/lightTree.ts';
+import { Road, ROAD_WASH } from '../scenes/road.ts';
 import { armadillo, readers, rocker, serpent, type Sleeper } from '../scenes/sleepers.ts';
 import { barkMaterial, climb, drops, leaves, TINT, wrap } from '../scenes/wrapped.ts';
 import type { Chapter, ChapterContext, TapAction } from './types.ts';
@@ -69,7 +70,7 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
       [103, 50],
       [117, 56],
     ],
-    (s) => (s > 36 && s < 56 ? 7 : 6),
+    () => 5.8,
   );
   const v = new Vector2();
   const tangent = new Vector2();
@@ -79,9 +80,11 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
   };
   const line: [number, number][] = path.points.filter((_, i) => i % 6 === 0).map((p) => [p.x, p.y]);
   const mask = new GroundMask(bounds, 7);
-  mask.stroke([[-22, -22], ...line, [130, 59], [146, 60]], 6.8, 'r', 1);
+  const road = new Road([[-22, -22], ...line, [130, 59], [146, 60]]);
+  road.pave(mask);
   mask.soften(1.6);
-  scene.add(ground({ mask, a: ctx.surface('asphalt'), aScale: 3.4, b: ctx.surface('dryGrass'), bScale: 1.8, tone: 0.9, extent: 380 }));
+  scene.add(ground({ mask, a: ctx.surface('asphalt'), aScale: 3.4, b: ctx.surface('dryGrass'), bScale: 1.8, tone: 0.92, wash: ROAD_WASH, extent: 380 }));
+  scene.add(road.curbs());
 
   const lamps: Lamp[] = [];
   const glow: GlowLight[] = [];
@@ -259,7 +262,7 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
   scene.add(planets.group);
   lamps.push(...planets.lamps.map((l) => ({ ...l, cell: STEPS })));
 
-  const lights = new Lamps(lamps, { cells: 1 + TREES.length * STEPS, road: { mask: mask.texture(), bounds: mask.bounds, every: tier === 'high' ? 6 : tier === 'mid' ? 9 : 15 } });
+  const lights = new Lamps(lamps, { cells: 1 + TREES.length * STEPS });
   scene.add(lights.mesh);
 
   scene.add(skyline(500));

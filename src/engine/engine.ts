@@ -432,7 +432,7 @@ export class Engine {
       v.in -= dt;
       if (v.in > 0 || this.index < 1 || this.index > 6 || this.transition || !this.begun) return;
       const far = star.group.position.distanceTo(small.position);
-      if (star.led || star.presence < 0.95 || walker.held || walker.carried || walker.pace < 0.3 || small.awake > 0 || far < 3.5 || far > 17 || ui.busy) return;
+      if (this.chapter?.engaged || star.led || star.presence < 0.95 || walker.held || walker.carried || walker.pace < 0.3 || small.awake > 0 || far < 3.5 || far > 17 || ui.busy) return;
       v.t = 0;
       v.agility = star.agility;
       if (!this.checked) ui.say('Every so often it comes all the way back, just to look.', 4.5);

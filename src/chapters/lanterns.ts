@@ -8,12 +8,16 @@ import { defaultGrade } from '../engine/post.ts';
 import { Path } from '../engine/rig.ts';
 import { glowlit, shared } from '../engine/shared.ts';
 import { lerpSky, skyState, treeLine } from '../engine/sky.ts';
+import { Star } from '../engine/star.ts';
+import { CarPark } from '../scenes/carPark.ts';
 import { FAR_WAVE, skyline, TrailLights } from '../scenes/distance.ts';
 import { HOME_FOLDS, homeFigures } from '../scenes/figures.ts';
 import { Grove } from '../scenes/grove.ts';
 import { Lanterns, Rising } from '../scenes/lanterns.ts';
 import { LightTree, onTree, TOP } from '../scenes/lightTree.ts';
+import { LONG as STORY, shelf, STORIES, type Story } from '../scenes/cartoon.ts';
 import { Snowman } from '../scenes/snowman.ts';
+import { Pages, StarBook } from '../scenes/starBook.ts';
 import { ONCE_THROUGH, Spin } from '../scenes/spin.ts';
 import { TINT } from '../scenes/wrapped.ts';
 import type { Chapter, ChapterContext, TapAction } from './types.ts';
@@ -21,7 +25,9 @@ import type { Chapter, ChapterContext, TapAction } from './types.ts';
 /**
  * VIII. The Lantern Field — the lights end, and there's only the field again, and two rows of paper
  * lanterns going home across it. The Star gets as far as the next lantern, and then it walks beside you.
- * Under the tree you take its hands once more, slowly; the small light wakes; and the Star goes back up.
+ * Under the tree you take its hands once more, slowly, and the small light wakes. The Star gives the tree a
+ * little star of its own, so that it can come home with you: it runs ahead to find the car, the small light
+ * after it, draws the two of them in the sky, and gets in.
  *
  * The same world as chapter I, met from its other side: east is +x, south is +z, the tree at the middle.
  */
@@ -29,17 +35,17 @@ import type { Chapter, ChapterContext, TapAction } from './types.ts';
 const SPOT = new Vector3(5.2, 0, -5.4);
 const WEST = Math.PI / 2;
 const MOON = new Vector3(0.227, 0.925, 0.306).normalize();
-/** The last song (s, in bars of two): goodnight, the climb, and the top of the tree coming on. */
+/** The last song (s, in bars of two): the present, its climb, and the top of the tree coming on. */
 const CLIMB = 8;
 const CROWN = 24;
 const LET_GO = 40;
 
-type Act = 'snow' | 'ahead' | 'beside' | 'asking' | 'spinning' | 'awake' | 'goodnight' | 'home' | 'end' | 'stay';
+type Act = 'snow' | 'ahead' | 'beside' | 'asking' | 'spinning' | 'awake' | 'gift' | 'home' | 'end' | 'stay';
 
 export async function build(ctx: ChapterContext): Promise<Chapter> {
   const { tier, star, small, walker, camera, audio, ui, reducedMotion } = ctx;
   const scene = new Scene();
-  const bounds: Bounds = [-78, -112, 226, 170];
+  const bounds: Bounds = [-104, -112, 252, 170];
   const path = new Path(
     [
       [66, -88],
@@ -58,6 +64,11 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
       [-30, -7.2],
       [-42, -9],
       [-53, -11],
+      // (through the empty space beside your car, and round to where you'd get in)
+      [-62, -11.7],
+      [-72, -12.3],
+      [-81, -13.1],
+      [-91.5, -14.2],
     ],
     () => 8,
   );
@@ -68,12 +79,17 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
     return out.set(v.x - tangent.y * off, y, v.y + tangent.x * off);
   };
   const spotS = path.nearest(new Vector2(SPOT.x, SPOT.z)).s;
-  const goodbyeS = path.nearest(new Vector2(-34, -7.8)).s;
+  const giftS = path.nearest(new Vector2(-34, -7.8)).s;
+  /** The last lantern; and where the car can be seen from. */
+  const lastS = path.nearest(new Vector2(-60, -11.5)).s;
+  const carS = path.nearest(new Vector2(-63, -11.8)).s;
   const mask = new GroundMask(bounds, 5);
   const line: [number, number][] = path.points.filter((_, i) => i % 6 === 0).map((p) => [p.x, p.y]);
   mask.stroke(line, 6.5, 'r', 0.62);
   mask.stroke(line, 2.6, 'r', 0.8);
   mask.blob(0, 0, 24, 'r', 0.55);
+  // (where the cars stand, the grass is long gone)
+  for (let i = 0; i < 14; i++) mask.blob(-70 - (i % 2) * 5 - (i > 6 ? 11 : 0), -30 + (i % 7) * 5.4, 7, 'r', 0.7);
   for (let i = 0; i < 90; i++) mask.blob(-66 + ((i * 47) % 200), -106 + ((i * 31) % 150), 2 + 3 * Math.abs(Math.sin(i * 2.4)), 'r', 0.35);
   mask.stroke(line, 26, 'g', 0.3);
   mask.soften(4);
@@ -102,7 +118,7 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
   // Two rows of lanterns, wide enough apart for a whole family.
   const places: Vector3[] = [];
   const along: number[] = [];
-  for (let s = 21, i = 0; s < path.length - 1; s += 7.2, i++)
+  for (let s = 21, i = 0; s < lastS; s += 7.2, i++)
     for (const e of [-1, 1]) {
       const p = at(s + e * 0.6, e * (4.7 + 0.25 * Math.sin(i * 2.3 + e)), 0);
       if (Math.hypot(p.x, p.z) < 3.4) continue;
@@ -137,23 +153,33 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
   const all = [TINT.blue, TINT.violet, TINT.teal, TINT.rose, TINT.gold, TINT.red, TINT.green];
   for (let i = 0; i < 12; i++) grove.plant({ x: 62 + ((i * 29) % 66), z: -112 - ((i * 17) % 38), height: 9 + ((i * 5) % 5), seed: 800 + i, color: all[(i * 3) % 7], far: true, brightness: 7, size: 0.08, shine: 0.3 });
   grove.done();
-  // The car park: a lamp on a pole or two, and somebody's car.
-  for (const [x, z] of [[-104, -34], [-112, 14]] as const) {
-    lamps.push({ at: new Vector3(x, 8.5, z), color: new Color(1, 0.86, 0.66), size: 0.7, brightness: 9 });
-    glow.push({ x, z, radius: 16, y: 7, color: new Color(1, 0.8, 0.55), intensity: 0.35 });
-  }
-  for (const e of [-1, 1]) {
-    lamps.push({ at: new Vector3(-76, 0.8, -16 + e * 0.75), color: new Color(1, 0.45, 0.08), size: 0.24, brightness: 9, cell: 1 });
-    lamps.push({ at: new Vector3(-76, 0.95, -16 + e * 0.62), color: new Color(1, 0.05, 0.03), size: 0.16, brightness: 7, cell: 1 });
-  }
-  // What it draws you at the very end, in the sky beside the tree: a big one, and a small one, hand in hand.
+  // The car park: a few lamps on posts, and everybody's cars; and yours, which blinks when somebody finds the keys.
+  const cars = new CarPark(new Vector3(-74, 0, -15.5), Math.PI / 2 - 0.12);
+  scene.add(cars.kit.group);
+  const { van } = cars;
+  lamps.push(...cars.lamps);
+  glow.push(...cars.glow);
+  solids.push(...cars.solids);
+  van.lights.forEach((at, i) => {
+    lamps.push({ at, color: new Color(1, 0.45, 0.08), size: 0.24, brightness: 9, cell: 1 });
+    lamps.push({ at: at.clone().setY(at.y + 0.13), color: i < 2 ? new Color(1, 0.05, 0.03) : new Color(1, 0.86, 0.66), size: 0.16, brightness: 7, cell: 1 });
+  });
+  // The tree's own star: a little new one, for the top. (No lamp of its own: it lights the strings instead.)
+  const newest = new Star();
+  newest.group.remove(newest.light);
+  newest.group.visible = newest.trail.visible = false;
+  newest.led = true;
+  scene.add(newest.group, newest.trail);
+  // What it draws you at the very end, in the sky between your car and the tree: a big one, and a small one, hand in hand.
   const DRAW = 56;
   const drawn: Vector3[] = [];
   {
-    const c = new Vector3(3, 27, -44);
-    const look = new Vector3(c.x + 53, 0, c.z + 11).normalize();
+    const seen = at(path.length - 3, 0, 1.5);
+    const look = new Vector3(Math.cos(-0.175), 0, Math.sin(-0.175));
+    const c = seen.clone().addScaledVector(look, 45).setY(18.6);
+    const BIG = 0.68;
     const right = new Vector3(-look.z, 0, look.x);
-    const put = (x: number, y: number) => c.clone().addScaledVector(right, x).add(new Vector3(0, y, 0));
+    const put = (x: number, y: number) => c.clone().addScaledVector(right, x * BIG).add(new Vector3(0, y * BIG, 0));
     const points: [number, number][] = [];
     const five = (x: number, y: number, r: number, start: number) => {
       for (let k = 0; k <= 10; k++) {
@@ -178,7 +204,7 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
       const b = points[k + 1]!;
       const p = put(a[0] + (b[0] - a[0]) * f + 0.12 * Math.sin(i * 0.7), a[1] + (b[1] - a[1]) * f + 0.12 * Math.cos(i * 0.9));
       drawn.push(p);
-      lamps.push({ at: p, color: new Color(1, 0.72, 0.34), size: 0.2, brightness: 9, cell: 2 + Math.floor((i / n) * DRAW) });
+      lamps.push({ at: p, color: new Color(1, 0.72, 0.34), size: 0.145, brightness: 9, cell: 2 + Math.floor((i / n) * DRAW) });
     }
   }
   const lights = new Lamps(lamps, { cells: 2 + DRAW });
@@ -218,6 +244,8 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
   let golden = 0;
   let pastAt = 0;
   let line2 = 0;
+  let aboard = 0;
+  let doors = 0;
   let song: Overlay | null = null;
   let last: Overlay | null = null;
   let offer: (() => void) | null = null;
@@ -225,6 +253,14 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
   const lit = new Uint8Array(places.length);
   const spot = new Vector3();
   const from2 = new Vector3();
+  const gave = new Vector3();
+  const pages = new Pages(512, reducedMotion);
+  const book = new StarBook(STORIES[shelf.home] as Story, pages);
+  book.group.rotation.y = cars.kit.group.rotation.y;
+  scene.add(book.group);
+  let told = 0;
+  /** When the drawing in the sky is done (s into the last scene). */
+  const DONE_IN = reducedMotion ? 9 : 15;
   const said = new Set<string>();
   const seen = new Set<string>();
   const go = (a: Act) => {
@@ -241,6 +277,8 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
     seen.add(what);
     walker.glance(to, seconds);
   };
+  const fx = (yaw: number) => -Math.sin(yaw);
+  const fz = (yaw: number) => -Math.cos(yaw);
   const time = () => {
     const b = audio.beat();
     return b ? b.now - b.began : own;
@@ -255,6 +293,14 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
     walker.yaw += Math.atan2(Math.sin(yaw - walker.yaw), Math.cos(yaw - walker.yaw)) * k;
     walker.pitch += (Math.max(-0.35, Math.min(high, pitch)) - walker.pitch) * k;
   };
+  /** Leans in, to see something small a little way off; or back out again. */
+  const FOV = camera.fov;
+  const lean = (closer: boolean, dt: number) => {
+    const to = closer && !reducedMotion && !walker.lookedRecently(4) ? FOV * 0.32 : FOV;
+    if (Math.abs(to - camera.fov) < 0.01) return;
+    camera.fov += (to - camera.fov) * (1 - Math.exp(-dt * 0.9));
+    camera.updateProjectionMatrix();
+  };
   /** Up the outside of the tree, the way it came down: 0 the grass, 1 the top. */
   const climb = (k: number, out: Vector3) => {
     const u = 0.9 * (1 - k) ** 1.15;
@@ -263,6 +309,18 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
     out.z *= 1.02;
     if (k > 0.97) out.lerp(spot.set(0, TOP + 0.4, 0), (k - 0.97) / 0.03);
     return out;
+  };
+
+  /** Beside you and a little ahead, wherever you're looking: `side` 1 is the edge, 0 the middle. */
+  const inView = (side: number, up: number, out: Vector3) => {
+    const half = Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
+    const off = Math.min(0.95, 2.4 * Math.tan(half * 0.55)) * side;
+    const ahead = camera.getWorldDirection(out).multiplyScalar(2.4);
+    ahead.x += -fz(walker.yaw) * off;
+    ahead.z += fx(walker.yaw) * off;
+    ahead.add(camera.position);
+    ahead.y = Math.max(0.5, ahead.y + up);
+    return ahead;
   };
 
   const letGo = () => {
@@ -322,7 +380,7 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
     steps: 'step-grass',
 
     enter() {
-      audio.preload('', ['lantern', 'rise', 'wake', 'snow', 'hands']);
+      audio.preload('', ['lantern', 'rise', 'wake', 'snow', 'hands', 'call', 'step-up']);
       audio.preloadCues(['lullaby', 'home']);
       Object.assign(ctx.post.grade, grade);
       lerpSky(ctx.sky.state, night, night, 1);
@@ -452,7 +510,7 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
         small.to = from2.set(spot.x - Math.cos(a) * near * 0.8 * -fz, spot.y - 0.12 - 0.2 * Math.sin(a * 2), spot.z - Math.cos(a) * near * 0.8 * fx);
         if (t > 1.5) once('up', 'Somebody’s up.', 4);
         if (t > 8) once('shows', 'The Star tells it everything. All of it. All at once.', 6);
-        if (s > goodbyeS) {
+        if (s > giftS) {
           wasWalking = walker.auto;
           walker.auto = false;
           const wait = audio.beat() ? Math.ceil((now + 0.2) / 2) * 2 - now : 0;
@@ -461,49 +519,60 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
           void audio.overlay('home', () => (performance.now() - began) / 1000 - wait, 0.05).then((o) => {
             last = o;
           });
-          from2.copy(star.position);
-          go('goodnight');
+          go('gift');
         }
-      } else if (act === 'goodnight') {
+      } else if (act === 'gift') {
         q = last ? last.time : q + dt;
+        // The two of them stay with you, side by side, and watch.
+        const hop = q < 4 ? 0 : 0.09 * Math.abs(Math.sin(clock * (q > CLIMB ? 4.2 : 2.6)));
+        star.agility = 3.4;
+        star.excitement = q < 4 ? 0.12 : 0.45;
+        star.target.copy(inView(1, -0.34 + hop, spot));
+        small.to = inView(0.36, -0.44, from2);
+        if (q > 0.6) once('dark', 'The tree still has nothing on top.', 4);
         if (q < CLIMB) {
-          small.to = null;
-          star.agility = 2;
-          star.excitement = 0.1;
-          star.target.copy(small.position).add(spot.set(fx * 0.25 - fz * -0.34, 0.24, fz * 0.25 + fx * -0.34));
-          if (q > 0.6) once('far', 'This is as far as it goes.', 5);
-          // It leans in; and the small one keeps some of the gold.
-          if (q > 4 && !seen.has('kiss')) {
-            seen.add('kiss');
-            star.burst(36, 0.9);
+          show(spot.set(-4, 13, -2), dt, 0.6);
+          // It thinks about that; and then it gives away a little of its own light.
+          if (q > 4 && newest.presence === 0) {
+            star.burst(46, 1.2);
             small.startle(1);
+            newest.group.visible = newest.trail.visible = true;
+            newest.place(star.position);
+            newest.presence = 0.01;
+            void audio.sfxIndex('rise', 2, { at: star.position, volume: 0.8 });
           }
-          show(spot.set(-6, 5, -3), dt, 0.55);
-          from2.copy(star.position);
+          if (newest.presence > 0) {
+            newest.presence = Math.min(0.72, newest.presence + dt * 0.9);
+            newest.target.lerp(inView(0.45, 0.16 + 0.05 * Math.sin(clock * 5), spot), 1 - Math.exp(-dt * 2.4));
+            gave.copy(newest.target);
+          }
+          if (q > 4.6) once('gives', 'So it gives the tree a star of its own.', 5.5);
         } else if (q < CROWN) {
           const k = Math.min(1, (q - CLIMB) / (CROWN - CLIMB));
-          const e = k * k * (3 - 2 * k) * 0.55 + k * 0.45;
-          star.led = true;
-          climb(e, star.target);
+          newest.group.visible = newest.trail.visible = true;
+          newest.presence = Math.max(newest.presence, 0.72);
+          climb(k * k * (3 - 2 * k) * 0.55 + k * 0.45, newest.target);
           const leave = Math.min(1, (q - CLIMB) / 2.2);
           if (leave < 1) {
-            star.target.lerpVectors(from2, star.target, leave * leave * (3 - 2 * leave));
-            star.target.y += Math.sin(leave * Math.PI) * 2.2;
+            newest.target.lerpVectors(gave, newest.target, leave * leave * (3 - 2 * leave));
+            newest.target.y += Math.sin(leave * Math.PI) * 2.2;
           }
-          star.lean = q * 1.3;
-          star.excitement = 0.4 + 0.5 * k;
-          if (q > CLIMB + 1.5) once('climb', 'It goes up the way it came down, string by string.', 6);
-          show(star.group.position, dt, 1.3);
+          newest.lean = q * 1.3;
+          newest.excitement = 0.3 + 0.5 * k;
+          if (q > CLIMB + 3) once('climb', 'A little new one, going up string by string.', 6);
+          show(newest.group.position, dt, 1.3);
         } else {
           if (crown === 0) {
             crown = 0.001;
             wave = 0;
-            star.burst(80, 3.2);
+            newest.burst(80, 3.2);
+            star.burst(30, 1.4);
           }
-          star.target.set(0, TOP + 0.4, 0);
-          star.presence = Math.max(0, 1 - (q - CROWN) * 1.2);
-          star.lean = 0;
-          if (q > CROWN + 2) once('answer', 'And every light you passed tonight answers.', 6.5);
+          newest.target.set(0, TOP + 0.4, 0);
+          newest.presence = Math.max(0, 0.72 - (q - CROWN) * 0.9);
+          newest.lean = 0;
+          if (q > CROWN + 2) once('answer', 'And every light you passed tonight answers.', 6);
+          if (q > CROWN + 9) once('ours', 'That one belongs to the tree. This one’s coming home with you.', 6.5);
           // (up at it first; then out along the ground, where the rest are answering)
           show(spot.set(0, q < CROWN + 1.8 ? 44 : 9, 0), dt, q < CROWN + 1.8 ? 0.5 : 1.1, 0.72);
           if (q > LET_GO) {
@@ -512,51 +581,142 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
           }
         }
         // (free to go whenever you like)
-        if (s > goodbyeS + 9 && q > CROWN) go('home');
+        if (s > giftS + 9 && q > CROWN + 3) go('home');
       } else if (act === 'home') {
-        star.presence = Math.max(0, star.presence - dt);
-        star.led = true;
-        star.target.set(0, TOP + 0.4, 0);
-        once('cars', 'The cars are just past the last lantern.', 6);
-        if (s > path.length - 13) once('back', 'If you look back, it’s still there.', 6);
-        if (s > path.length - 5) {
+        newest.presence = 0;
+        star.led = false;
+        star.agility = 3;
+        star.excitement = 0.5;
+        if (s < carS) {
+          // It runs ahead, and turns round, and runs ahead; and this time somebody runs after it.
+          const chase = (behind: number, out: Vector3) => {
+            const a = clock - behind;
+            return at(Math.min(carS + 4, s + 5.4 - behind * 1.7 + 1.9 * Math.sin(a * 0.75)), 1.25 * Math.sin(a * 1.15), 0.85 + 0.22 * Math.abs(Math.sin(a * 3.4)), out);
+          };
+          chase(0, star.target);
+          small.to = chase(0.95, from2);
+        } else {
+          star.target.copy(van.roof[0]);
+          star.target.y += 0.16 * Math.abs(Math.sin(clock * 3.6));
+          small.to = from2.copy(van.roof[1]);
+        }
+        once('ahead', 'It runs ahead, to find the car.', 5);
+        if (t > 6.5) once('after', 'And this time, somebody small runs after it.', 6);
+        if (s > carS + 1) {
+          // (and again, when you're nearly there: come on, come on)
+          const again = s > carS + 13 ? 'call2' : 'call';
+          if (!seen.has(again)) {
+            seen.add(again);
+            star.burst(14, 0.8);
+            const beat = audio.beat();
+            const on = Math.ceil((now + 0.6) / 2) * 2;
+            if (beat) [0, 0.25, 0.5, 1].forEach((d, i) => audio.note('call', i, beat.began + on + d, { at: van.roof[0], volume: 0.9 }));
+          }
+          once('found', 'It finds the car before you do, and turns round to tell you where it is.', 7);
+        }
+        // As you pass it, you turn: the car, the two of them on it, and behind them the tree and its star.
+        if (s > carS + 6) walker.glance(spot.set(cars.middle.x, 2.4 + 3.4 * Math.min(1, Math.max(0, (s - carS - 16) / 8)), cars.middle.z), 0.4, true);
+        if (s > path.length - 3.2) {
           walker.auto = false;
           go('end');
         }
       } else {
-        // Stand here a minute. It has one more thing to show you.
+        // Stand here a minute, while somebody looks for the keys. It has one more thing to show you.
         const D0 = 5;
-        const LONG = reducedMotion ? 4 : 10;
+        const LONG = DONE_IN - D0;
+        const DONE = D0 + LONG;
         const k = Math.min(1, Math.max(0, (t - D0) / LONG));
+        const middle = cars.middle;
+        star.led = false;
+        star.agility = 3;
         if (act === 'end') {
-          // (and then lower, so there's sky for the last words under it)
-          show(t < D0 - 1.5 ? spot.set(0, 24, 0) : t < D0 + LONG + 2 ? spot.set(3, 25, -40) : spot.set(3, 5.5, -42), dt, 0.8, 0.62);
-          if (t > 1) once('wait', 'And if you wait, it draws you something.', 6);
-          if (k > 0 && k < 1) {
-            star.led = true;
-            star.presence = Math.min(1, star.presence + dt * 2);
-            star.excitement = 0.6;
-            star.target.copy(drawn[Math.floor(k * (drawn.length - 1))] as Vector3);
-            const upto = Math.floor(k * DRAW);
-            while (line2 < upto) lights.set(2 + line2++, 1, 0.6);
-          } else if (k >= 1) {
-            while (line2 < DRAW) lights.set(2 + line2++, 1, 0);
-            star.target.lerp(spot.set(0, TOP + 0.4, 0), 1 - Math.exp(-dt * 1.4));
-            star.presence = Math.max(0, star.presence - dt * 0.5);
-            if (!ended && t > D0 + LONG + 6) {
-              ended = true;
-              ui.ending({ onStay: () => go('stay'), onAgain: () => ctx.restart() });
-            }
-          }
+          // (the car; then what's being drawn; then all of it: the two of them, the drawing, and the tree with its star;
+          // then who's reading to whom; and last a little lower, so there's dark ground under it for the last words)
+          const inside = t > DONE + 18 && t < DONE + 27;
+          lean(inside, dt);
+          show(t < D0 - 1.2 ? spot.set(middle.x, 2.6, middle.z) : t < DONE + 0.6 ? spot.set(drawn[0]!.x, 15, drawn[0]!.z + 4) : inside ? spot.copy(van.lap) : spot.set(-44, t < DONE + 18 ? 9.5 : 0.6, -17), dt, t < DONE + 18 ? 0.9 : inside ? 1.1 : 0.7, 0.62);
+          if (t > 0.8) once('wait', 'While somebody looks for the keys, it draws you something.', 6.5);
           for (let i = 0; i < line2; i++) lights.set(2 + i, 0.85 + 0.15 * Math.sin(clock * 2 + i), 0.6 * Math.exp(-Math.max(0, k * DRAW - i) * 0.4) * (k < 1 ? 1 : 0));
-        } else star.presence = Math.max(0, star.presence - dt);
-        // Somebody's found their keys.
-        const b = t < 3 ? Math.max(Math.exp(-(((t - 1.1) / 0.13) ** 2)), Math.exp(-(((t - 1.65) / 0.13) ** 2))) : 0;
-        if (act === 'end') lights.set(1, b, 0);
+        }
+        const get = act === 'stay' || t > DONE + 6.5;
+        if (get) {
+          // In. And still talking.
+          star.excitement = 0.3;
+          star.agility = 5;
+          star.presence += (0.85 - star.presence) * (1 - Math.exp(-dt * 2));
+          // (in by its own door: the big one behind the passenger's seat, the small one behind the driver's)
+          const since = act === 'stay' ? 9 : t - DONE - 6.5;
+          star.target.copy(since < 0.7 ? van.step[0] : van.seats[0]);
+          star.target.z += 0.05 * Math.sin(clock * 1.7) + 0.03 * Math.sin(clock * 4.3);
+          star.target.y += 0.045 * Math.abs(Math.sin(clock * 3.1));
+          small.to = from2.copy(since < 1.1 ? van.step[1] : van.seats[1]);
+          if (since > 1.4) aboard = Math.min(1, aboard + dt * 0.7);
+        } else if (t > D0 - 0.9 && t < DONE + 1.6) {
+          // Up over the field to draw; and straight back down again, to where somebody's waiting.
+          const up = Math.min(1, (t - D0 + 0.9) / 0.9);
+          const down = Math.min(1, Math.max(0, (t - DONE) / 1.6));
+          star.led = true;
+          star.excitement = 0.6;
+          star.target.copy(drawn[Math.floor(k * (drawn.length - 1))] as Vector3);
+          if (up < 1) star.target.lerpVectors(van.roof[0], star.target, up * up * (3 - 2 * up));
+          if (down > 0) star.target.lerp(van.roof[0], down * down * (3 - 2 * down));
+          small.to = from2.copy(van.roof[1]);
+        } else {
+          star.excitement = 0.4;
+          star.target.copy(van.roof[0]);
+          star.target.y += (t > DONE ? 0.24 : 0.12) * Math.abs(Math.sin(clock * 3.6));
+          small.to = from2.copy(van.roof[1]);
+          if (t > DONE && !seen.has('landed')) {
+            seen.add('landed');
+            star.burst(24, 1);
+            small.startle(1);
+          }
+        }
+        while (act === 'end' && line2 < Math.floor(k * DRAW)) lights.set(2 + line2++, 1, 0.6);
+        // Somebody's found their keys: it blinks, and its doors slide open; and shut again, once everybody's in.
+        const b = t - DONE - 3.4;
+        doors = Math.max(0, Math.min(1, doors + (act === 'end' && b > 1.3 && b < 5.6 ? dt : -dt) / 1.3));
+        van.open = doors;
+        if (act === 'end') lights.set(1, Math.max(Math.exp(-(((b - 0.4) / 0.13) ** 2)), Math.exp(-(((b - 0.95) / 0.13) ** 2))), 0);
+        if (act === 'end') {
+          if (b > 0.3) once('keys', 'Found them.', 3);
+          if (get && !seen.has('in')) {
+            seen.add('in');
+            void audio.sfx('step-up', { at: cars.middle, volume: 0.9, send: 'music' });
+          }
+          if (b > 3.9) once('in', 'And everybody gets in.', 4.5);
+          if (b > 9.2) once('telling', 'It’s telling the small one all about it. From the beginning.', 6.5);
+          if (b > 16.2) {
+            const n = shelf.words.length;
+            once('reading', n ? `Then it opens its book, and reads to it. It knows ${['one', 'two', 'three'][Math.min(3, n) - 1]} of the words.` : 'Then it opens its book. It can’t read yet. That has never stopped it.', 6.5);
+          }
+          if (!ended && b > 27) {
+            ended = true;
+            ui.ending({ onStay: () => go('stay'), onAgain: () => ctx.restart() });
+          }
+        }
       }
+      // The book it brought from the train, held so that both of them can see.
+      if (act === 'stay') lean(false, dt);
+      if ((act === 'end' && t > DONE_IN + 18.6) || act === 'stay') told += dt;
+      book.group.visible = told > 0;
+      if (told > 0) {
+        const up = Math.min(1, told / 1.1);
+        book.open = Math.min(1, Math.max(0, (told - 0.8) / 1.1));
+        // (over and over)
+        const at = Math.max(0, told - 2.6) % (STORY + 3);
+        if (at < book.time) book.first();
+        book.time = at;
+        book.reading = true;
+        book.group.scale.setScalar(0.1 + 0.34 * up * up * (3 - 2 * up));
+        book.group.position.copy(star.group.position).lerp(van.lap, up * up * (3 - 2 * up));
+        book.group.position.y += 0.006 * Math.sin(clock * 1.7);
+        book.update(dt);
+      }
+      van.aboard = aboard * (0.92 + 0.08 * Math.sin(clock * 2.3));
 
       if (waking) small.awake = Math.min(1, small.awake + dt * 0.35);
-      if (act !== 'spinning' && act !== 'awake') small.to = null;
+      if (act !== 'spinning' && act !== 'awake' && act !== 'gift' && act !== 'home' && act !== 'end' && act !== 'stay') small.to = null;
       spin.update(dt);
       walker.autoTarget = act === 'asking' ? SPOT : null;
 
@@ -584,22 +744,23 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
 
       // The tree: its top dark all this time; then not.
       const u = tree.bulbs.uniforms;
-      const climbing = act === 'goodnight' && q > CLIMB && q < CROWN;
-      u.uStar!.value = [starred.x, starred.y, starred.z, climbing || golden > 0 ? 1 : 0];
+      const climbing = act === 'gift' && q > CLIMB && q < CROWN;
+      const gold = newest.group.position;
+      u.uStar!.value = [gold.x, gold.y, gold.z, climbing || golden > 0 ? 1 : 0];
       const past = u.uPast!.value as Vector4[];
       for (const g of past) g.w *= Math.exp(-dt * 0.1);
       golden = Math.max(0, golden - dt);
       if (climbing) {
         golden = 24;
-        const newest = past[pastAt] as Vector4;
-        if (Math.hypot(newest.x - starred.x, newest.y - starred.y, newest.z - starred.z) > 2.6) {
+        const before = past[pastAt] as Vector4;
+        if (Math.hypot(before.x - gold.x, before.y - gold.y, before.z - gold.z) > 2.6) {
           pastAt = (pastAt + 1) % past.length;
-          (past[pastAt] as Vector4).set(starred.x, starred.y, starred.z, 1);
+          (past[pastAt] as Vector4).set(gold.x, gold.y, gold.z, 1);
         }
       }
       if (crown > 0) crown = Math.min(1, crown + dt * 1.1);
       const flare = wave >= 0 ? Math.exp(-wave / 45) : 0;
-      tree.crown.uniforms.uLevel!.value = (crown * (1 + 1.3 * flare) + (act === 'end' && star.presence > 0.1 ? -0.5 * star.presence : 0)) * (1 - spin.loose);
+      tree.crown.uniforms.uLevel!.value = crown * (1 + 1.3 * flare) * (1 - spin.loose);
       // Down the strings and out across the dark: to the gate, the wheel, the river.
       if (wave >= 0 && wave < 420) wave += dt * (wave < 47 ? 16 : 34);
       u.uRing!.value.set(TOP - Math.max(0, wave), wave >= 0 && wave < 50 ? 1.1 : 0);
@@ -609,8 +770,14 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
       ctx.post.grade.bloom = grade.bloom + 0.03 * spin.loose + 0.03 * flare;
       const px = ctx.renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
       beyond.update(clock, px);
+      if (newest.group.visible) {
+        newest.update(dt, px);
+        if (act !== 'gift' || q > CROWN + 4) newest.group.visible = newest.trail.visible = false;
+      }
       ctx.glow.moving.length = 0;
       if (star.presence > 0.05) ctx.glow.moving.push(star.glow);
+      if (newest.group.visible) ctx.glow.moving.push(newest.glow);
+      if (aboard > 0) ctx.glow.moving.push({ x: cars.middle.x - 2, z: cars.middle.z, radius: 5.5, y: 1.2, color: new Color(1, 0.66, 0.34), intensity: 0.22 * aboard });
       if (crown > 0) ctx.glow.moving.push({ x: 0, z: 0, radius: 60, y: 20, color: new Color(1, 0.72, 0.4), intensity: 0.28 * crown + 0.9 * flare });
     },
 
@@ -651,32 +818,41 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
     cue(moment) {
       offer?.();
       offer = null;
-      const to = { man: 4, field: 24, next: 40, beside: 60, letters: 82, ask: spotS, spin: spotS, awake: spotS + 6, goodnight: goodbyeS - 1.5, crown: goodbyeS, home: goodbyeS + 4, end: path.length - 7 }[moment];
+      const to = { man: 4, field: 24, next: 40, beside: 60, letters: 82, ask: spotS, spin: spotS, awake: spotS + 6, gift: giftS - 1.5, crown: giftS, home: giftS + 4, car: carS - 4, end: path.length - 5, in: path.length - 4 }[moment];
       if (moment === 'land') return letGo();
       if (to === undefined) return;
       walker.setPath(path, to);
       star.led = false;
       star.presence = 1;
       star.place(at(Math.min(path.length - 1, to + 3), 0, 1.3));
-      go(to < 18 ? 'snow' : to < 58 ? 'ahead' : to < spotS - 7 ? 'beside' : moment === 'ask' || moment === 'spin' ? 'asking' : moment === 'home' || moment === 'end' ? 'home' : 'awake');
+      go(to < 18 ? 'snow' : to < 58 ? 'ahead' : to < spotS - 7 ? 'beside' : moment === 'ask' || moment === 'spin' ? 'asking' : moment === 'home' || moment === 'car' || moment === 'end' || moment === 'in' ? 'home' : 'awake');
       if (to > spotS) waking = true;
       if (moment === 'spin') {
         t = 1;
         take(1e6);
       }
       if (moment === 'crown') {
-        go('goodnight');
+        go('gift');
         q = CROWN - 1.5;
       }
-      if (moment === 'home' || moment === 'end') {
+      if (moment === 'home' || moment === 'car' || moment === 'end' || moment === 'in') {
         crown = 1;
         wave = 420;
+        small.awake = 1;
+      }
+      if (moment === 'in') {
+        go('end');
+        t = 13;
       }
     },
 
     finished: () => false,
 
     dispose() {
+      camera.fov = FOV;
+      camera.updateProjectionMatrix();
+      book.dispose();
+      pages.dispose();
       offer?.();
       ui.closeEnding();
       song?.stop(1, 0);
@@ -687,6 +863,8 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
       tree.dispose();
       beyond.dispose();
       man.dispose();
+      cars.dispose();
+      newest.dispose();
       lanterns.dispose();
       rising.dispose();
       lights.dispose();

@@ -11,6 +11,7 @@ import { skyline } from '../scenes/distance.ts';
 import { GATE_CELLS, Gateway } from '../scenes/gateway.ts';
 import { Nutcracker } from '../scenes/nutcracker.ts';
 import { Quilt } from '../scenes/quilt.ts';
+import { Road, ROAD_WASH } from '../scenes/road.ts';
 import { barkMaterial, drops, fir, TINT, wrap } from '../scenes/wrapped.ts';
 import type { Chapter, ChapterContext, TapAction } from './types.ts';
 
@@ -25,6 +26,8 @@ import type { Chapter, ChapterContext, TapAction } from './types.ts';
 /** Where the gate stands, and the tunnel begins and ends (m along the way). */
 const GATE = 58;
 const MOUTH = 76;
+/** Where the grass stops and the road begins. */
+const ROAD = 52;
 const FAR = 133.2;
 const GUARD = new Vector3(42.5, 0, -5.6);
 
@@ -53,16 +56,17 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
       [140, 15],
       [152, 20.5],
     ],
-    (s) => (s < 44 ? 13 : s < 56 ? 13 - ((s - 44) / 12) * 5.4 : 7.6),
+    (s) => (s < 40 ? 13 : s < ROAD + 2 ? 13 - ((s - 40) / (ROAD - 38)) * 7.2 : 5.8),
   );
   const line: [number, number][] = path.points.filter((_, i) => i % 6 === 0).map((p) => [p.x, p.y]);
 
   // Grass worn to dirt under the oaks; past the gate, the park road.
   const mask = new GroundMask(bounds, 7);
-  const road = line.filter(([x]) => x > GATE - 5);
-  mask.stroke([...road, [172, 30], [200, 44]], 9.6, 'r', 1);
+  const road = new Road([...line.filter(([x]) => x >= ROAD), [172, 30], [200, 44]], { opens: 'start' });
+  road.pave(mask);
   mask.soften(1.5);
-  scene.add(ground({ mask, a: ctx.surface('asphalt'), aScale: 3.4, b: ctx.surface('dryGrass'), bScale: 1.8, tone: 0.92, extent: 380 }));
+  scene.add(ground({ mask, a: ctx.surface('asphalt'), aScale: 3.4, b: ctx.surface('dryGrass'), bScale: 1.8, tone: 0.92, wash: ROAD_WASH, extent: 380 }));
+  scene.add(road.curbs());
 
   const lamps: Lamp[] = [];
   const glow: GlowLight[] = [];
@@ -156,7 +160,6 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
 
   const lights = new Lamps(lamps, {
     cells: QUILT_FIRST + quilt.cells,
-    road: { mask: mask.texture(), bounds: mask.bounds, every: tier === 'high' ? 5 : tier === 'mid' ? 8 : 14 },
   });
   scene.add(lights.mesh);
 
@@ -222,7 +225,7 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
     music: 'gate',
     ambience: 'field',
     get steps() {
-      return walker.s > GATE - 4 ? 'step-gravel' : 'step-grass';
+      return walker.s > ROAD ? 'step-gravel' : 'step-grass';
     },
 
     enter() {

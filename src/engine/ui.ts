@@ -1,4 +1,5 @@
 import { SOUND_DEFAULTS } from './audio.ts';
+import { keepInView, letterCard, sealLetter } from './letterCard.ts';
 
 /** The settings' two sound levels, 0-100 (SLIDER_DEFAULT is the mix as made). */
 export type SoundSettings = {
@@ -401,65 +402,79 @@ export class UI {
   private sheet: HTMLElement | null = null;
 
   /**
-   * A sheet of paper to write a letter on. `onPost` gets what was written; Escape, "Not tonight" or an empty
-   * sheet put it away. While it's up the walk waits.
+   * A sheet of paper to write a letter on, standing in its envelope (letterCard.ts). `onPost` gets what was
+   * written, once it's folded, sealed and on its way; Escape, "Not tonight" or an empty sheet put it away.
+   * While it's up the walk waits. `still`: no folding, for whoever asked for less motion.
    */
-  letter(options: { longest: number; onPost: (text: string) => void; onLeave?: () => void }) {
+  letter(options: { longest: number; still?: boolean; onPost: (text: string) => void; onLeave?: () => void }) {
     if (this.sheet) return;
     this.toggleMenu(false);
     const card = document.createElement('form');
     card.className = 'ys-sheet';
+    card.tabIndex = -1;
     card.setAttribute('role', 'dialog');
     card.setAttribute('aria-modal', 'true');
     card.setAttribute('aria-labelledby', 'ys-sheet-name');
-    card.innerHTML = `
-      <div class="ys-paper">
-        <label id="ys-sheet-name" for="ys-sheet-text">Dear somebody,</label>
-        <textarea id="ys-sheet-text" rows="5" maxlength="${options.longest}" placeholder="a wish, a thank you, a joke, a name…" spellcheck="true"></textarea>
-        <p class="ys-paper-note">Your letters stay on this device. You’ll see them again before the night is over.</p>
-        <div class="ys-paper-choices">
-          <button type="button" class="ys-button" data-a="leave">Not tonight</button>
-          <button type="submit" class="ys-button ys-post">Post it</button>
-        </div>
-      </div>`;
+    card.innerHTML = letterCard(options.longest);
     const text = card.querySelector('textarea') as HTMLTextAreaElement;
+    const room = card.querySelector('.ys-paper-room') as HTMLElement;
+    const letGo = keepInView(card);
+    let sealed = false;
     const close = () => {
       if (this.sheet !== card) return false;
       this.sheet = null;
+      letGo();
       document.removeEventListener('keydown', onKey, true);
       document.documentElement.classList.remove('ys-writing');
       card.classList.remove('ys-show');
       setTimeout(() => card.remove(), 500);
       return true;
     };
-    const leave = () => close() && options.onLeave?.();
+    const leave = () => !sealed && close() && options.onLeave?.();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         leave();
-      } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) card.requestSubmit();
-      else if (e.key === 'Tab') {
+      } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        card.requestSubmit();
+      } else if (e.key === 'Tab') {
         // The sheet keeps the focus while it's up.
-        const all = [...card.querySelectorAll<HTMLElement>('textarea, button')];
+        const all = [...card.querySelectorAll<HTMLElement>('#ys-sheet-text, button')];
         const i = all.indexOf(document.activeElement as HTMLElement);
         e.preventDefault();
-        all[(i + (e.shiftKey ? all.length - 1 : 1)) % all.length]?.focus();
+        all[(i < 0 ? (e.shiftKey ? all.length - 1 : 0) : i + (e.shiftKey ? all.length - 1 : 1)) % all.length]?.focus();
       }
     };
+    // The wax warms up once there's something to seal; near the foot of the page, it says how much room is left.
+    const wrote = () => {
+      card.classList.toggle('ys-wrote', text.value.trim() !== '');
+      const left = options.longest - text.value.length;
+      room.textContent = left > 40 ? '' : left > 0 ? `room for ${left} more` : 'that’s the whole page';
+    };
+    text.addEventListener('input', wrote);
     card.addEventListener('submit', (e) => {
       e.preventDefault();
+      if (sealed) return;
       const said = text.value.trim();
       if (!said) return void text.focus();
-      if (close()) options.onPost(said);
+      sealed = true;
+      text.readOnly = true;
+      (document.activeElement as HTMLElement | null)?.blur();
+      const wait = options.still ? 0 : sealLetter(card);
+      setTimeout(() => close() && options.onPost(said), wait);
     });
     (card.querySelector('[data-a="leave"]') as HTMLButtonElement).addEventListener('click', leave);
+    (card.querySelector('.ys-paper') as HTMLElement).addEventListener('click', () => !sealed && text.focus());
     this.root.append(card);
     this.sheet = card;
     document.documentElement.classList.add('ys-writing');
     document.addEventListener('keydown', onKey, true);
     void card.offsetWidth;
     card.classList.add('ys-show');
-    text.focus({ preventScroll: true });
+    // On a phone, the whole letter first: its keyboard comes up when the paper's touched.
+    if (matchMedia('(pointer: coarse)').matches) card.focus({ preventScroll: true });
+    else text.focus({ preventScroll: true });
   }
 
   /**
@@ -480,8 +495,30 @@ export class UI {
     };
   }
 
+  /** Several things you could do next, side by side: pressing one is choosing it. */
+  choose(options: { label: string; onClick: () => void }[]): () => void {
+    const row = document.createElement('div');
+    row.className = 'ys-choose';
+    const buttons = options.map(({ label, onClick }) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ys-button';
+      b.textContent = label;
+      b.addEventListener('click', onClick);
+      this.offers.add(b);
+      return b;
+    });
+    row.append(...buttons);
+    this.root.append(row);
+    return () => {
+      row.remove();
+      for (const b of buttons) this.offers.delete(b);
+    };
+  }
+
   /** Takes down every offer (a chapter's offers end with it). */
   clearOffers() {
+    for (const row of this.root.querySelectorAll('.ys-choose')) row.remove();
     for (const b of this.offers) b.remove();
     this.offers.clear();
   }

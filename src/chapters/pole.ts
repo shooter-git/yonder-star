@@ -12,10 +12,13 @@ import { lerpSky, skyState, treeLine } from '../engine/sky.ts';
 import { Bats, type Perch } from '../scenes/bats.ts';
 import { BAT_COLORS, BatTunnel } from '../scenes/batTunnel.ts';
 import { BookTrain } from '../scenes/bookTrain.ts';
+import { LONG, shelf, STORIES, type Story } from '../scenes/cartoon.ts';
+import { Pages, StarBook } from '../scenes/starBook.ts';
 import { skyline } from '../scenes/distance.ts';
 import { Grove } from '../scenes/grove.ts';
 import { LetterTent } from '../scenes/letters.ts';
 import { River } from '../scenes/river.ts';
+import { Road, ROAD_WASH } from '../scenes/road.ts';
 import { Workshop } from '../scenes/workshop.ts';
 import { fir, TINT } from '../scenes/wrapped.ts';
 import type { Chapter, ChapterContext, TapAction } from './types.ts';
@@ -38,6 +41,9 @@ const END = 116;
 /** Where the first bat hangs. */
 const FIRST = 95;
 
+/** A free book: choosing one, taking it, opening it, reading it (after a fashion), a word it knows, and away. */
+type Tale = 'none' | 'choosing' | 'taking' | 'opening' | 'reading' | 'knowing' | 'closing' | 'kept';
+
 type Act = 'village' | 'inside' | 'bumped' | 'gone' | 'after';
 
 export async function build(ctx: ChapterContext): Promise<Chapter> {
@@ -59,7 +65,7 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
       [56, -86],
       [46, -96],
     ],
-    () => 6,
+    () => 5.8,
   );
   const v = new Vector2();
   const tangent = new Vector2();
@@ -75,12 +81,15 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
   const line: [number, number][] = path.points.filter((_, i) => i % 6 === 0).map((p) => [p.x, p.y]);
   const water: [number, number][] = [[196, 150], [172, 60], [150, 0], [134, -48], [116, -92], [78, -132], [20, -156], [-60, -166], [-160, -160]];
   const mask = new GroundMask(bounds, 7);
-  mask.stroke([[-24, -1], ...line, [36, -106], [24, -117]], 6.6, 'r', 1);
+  // (its curbs are painted red through the bats' tunnel, and a little way either end)
+  const red = [MOUTH - 7, END + 7].map((s) => at(s, 0, 0)).map((p) => [p.x, p.z] as [number, number]) as [[number, number], [number, number]];
+  const road = new Road([[-24, -1], ...line, [36, -106], [24, -117]], { painted: red });
+  road.pave(mask);
   mask.soften(1.6);
-  scene.add(ground({ mask, a: ctx.surface('asphalt'), aScale: 3.4, b: ctx.surface('dryGrass'), bScale: 1.8, tone: 0.92, extent: 380 }));
+  scene.add(ground({ mask, a: ctx.surface('asphalt'), aScale: 3.4, b: ctx.surface('dryGrass'), bScale: 1.8, tone: 0.92, wash: ROAD_WASH, extent: 380 }));
+  scene.add(road.curbs());
   // Where lamps show in the ground: the road, and the river.
   const wet = new GroundMask([-170, -210, 390, 390], 3);
-  wet.stroke([[-24, -1], ...line, [36, -106], [24, -117]], 6.6, 'r', 1);
   wet.stroke(water, 66, 'r', 1);
   const zenith = new Color(0.0013, 0.0018, 0.0078);
   const horizon = new Color(0.0085, 0.0075, 0.02);
@@ -91,23 +100,22 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
   const glow: GlowLight[] = [];
   const solids: { x: number; z: number; r: number }[] = [];
 
-  // Lamp groups: 0 always; 1–4 the train's; 5 every letter so far; then the tunnel's.
+  // Lamp groups: 0 always; 1–6 the train's; 7 every letter so far; then the tunnel's.
   const TRAIN_CELL = 1;
-  const TUNNEL_CELL = 6;
+  const TUNNEL_CELL = 8;
 
   // The village.
   const shopAt = at(SHOP, -12.2, 0);
   const shop = new Workshop(shopAt, facing(shopAt, SHOP - 3), 0);
   const tentAt = at(TENT, 8.4, 0);
   const tent = new LetterTent(tentAt, facing(tentAt, TENT - 2.5), 0);
-  const trainAt = at(TRAIN, -9.2, 0);
-  path.at(TRAIN, v, tangent);
-  const train = new BookTrain(trainAt, Math.atan2(-tangent.y, tangent.x), TRAIN_CELL, 0);
+  // (on the inside of the bend, across it: you come round and there it is, side on, its lamp toward you)
+  const train = new BookTrain(new Vector3(53.2, 0, -23), -0.42, TRAIN_CELL, 0);
   scene.add(shop.kit.group, shop.puffs.points, tent.kit.group, train.kit.group, train.puffs.points);
   solids.push({ x: shopAt.x, z: shopAt.z, r: 6 }, { x: tentAt.x, z: tentAt.z, r: 3.2 }, { x: tent.slot.x, z: tent.slot.z, r: 0.75 });
-  for (let i = -2; i <= 2; i++) {
-    const p = train.kit.at(i * 3.6, 0, 0.8);
-    solids.push({ x: p.x, z: p.z, r: 2.3 });
+  for (let i = -4; i <= 3; i++) {
+    const p = train.kit.at(i * 1.8, 0, 0.4);
+    solids.push({ x: p.x, z: p.z, r: 1.9 });
   }
   for (const k of [shop.kit, tent.kit]) {
     lamps.push(...k.lamps);
@@ -126,11 +134,11 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
   const ember = new Color(1, 0.3, 0.07);
   plant(9, -9.5, { height: 11, seed: 401, color: TINT.violet, tips: TINT.rose, leaves: 600 });
   plant(33, -20, { height: 13, seed: 402, color: ember, tips: TINT.red, pitch: 0.24, leaves: 800 });
-  plant(TRAIN - 3, -18.5, { height: 14.5, seed: 403, color: TINT.warm, tips: TINT.gold, pitch: 0.2, shine: 1.15 });
+  grove.plant({ x: 53.5, z: -32.5, height: 16.5, seed: 403, color: TINT.warm, tips: TINT.gold, pitch: 0.2, shine: 1.15 });
   plant(52, 9.5, { height: 12, seed: 404, color: TINT.green, tips: TINT.blue, leaves: 700, drops: 3 });
   plant(17, 11, { height: 12, seed: 405, color: TINT.blue, leaves: 700 });
   plant(76, 10.5, { height: 12.5, seed: 406, color: TINT.teal, tips: TINT.green, shine: 0.7 });
-  plant(73, -10.5, { height: 11.5, seed: 407, color: TINT.rose, tips: TINT.violet, shine: 0.7, leaves: 500 });
+  grove.plant({ x: 63.5, z: -45, height: 12, seed: 407, color: TINT.violet, tips: TINT.blue, shine: 0.7, leaves: 500 });
   plant(END + 11, -10, { height: 12, seed: 408, color: TINT.gold, tips: TINT.warm, shine: 0.8 });
   const tint = [TINT.blue, TINT.violet, TINT.gold, TINT.rose, TINT.teal, TINT.red, TINT.green, TINT.warm];
   for (let i = 0; i < 9; i++) plant(6 + i * 9, (i % 2 ? 1 : -1) * (34 + ((i * 17) % 12)), { height: 8 + ((i * 7) % 4), seed: 420 + i, color: tint[i % 8], far: true });
@@ -168,7 +176,7 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
 
   // Letters already posted hang along the tent; there's a place for each.
   const HOOKS = 40;
-  const lettersCell = 5;
+  const lettersCell = 7;
   const hung = letters.list.length;
   for (let i = 0; i < Math.min(HOOKS, hung); i++) lamps.push({ at: tent.hook(i), color: new Color(1, 0.86, 0.6), size: 0.06, brightness: 7, cell: lettersCell, own: rand() });
 
@@ -234,6 +242,7 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
     ui.setWalking(false);
     ui.letter({
       longest: LONGEST,
+      still: ctx.reducedMotion,
       onPost: (text) => {
         letters.add(text);
         posting = false;
@@ -261,6 +270,225 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
     walker.glance(train.kit.at(0, 1.6, 0), 6);
     ui.say('It has been waiting for somebody to say all aboard.', 5);
   };
+  // The books are free, so it has one. Then, if there's time, another.
+  const pages = new Pages(tier === 'low' ? 768 : 1024, ctx.reducedMotion);
+  const books = STORIES.map((story) => new StarBook(story, pages));
+  for (const b of books) {
+    scene.add(b.group);
+    b.group.rotation.order = 'YXZ';
+  }
+  const read = new Set<number>();
+  /** For each: how far it has come from the counter, and how far from the row of them to being held up. */
+  const out = books.map(() => 0);
+  const held = books.map(() => 0);
+  /** Which one it has. */
+  let which = -1;
+  const mine = () => books[Math.max(0, which)] as StarBook;
+  const hold = new Vector3();
+  const slot = new Vector3();
+  const right = new Vector3();
+  let tale: Tale = 'none';
+  let told = 0;
+  let toward = 0;
+  /** The story's own clock (s): its song's, when there's a song to hear. */
+  let telling = 0;
+  let song: Overlay | null = null;
+  let asked = 0;
+  const next = (to: Tale) => {
+    tale = to;
+    told = 0;
+    withdraw();
+  };
+  const quiet = (fade: number) => {
+    asked++;
+    song?.stop(fade, 1);
+    song = null;
+  };
+  const choose = (i: number, you = true) => {
+    if (tale !== 'choosing' || read.has(i)) return;
+    which = i;
+    const about = (STORIES[i] as Story).about;
+    next('taking');
+    mine().first();
+    ui.say(you ? (['It was hoping you’d say that one.', 'That was its other favorite.', 'It was saving that one.'][read.size] as string) : `It takes a long time to choose. Then it takes ${about}.`, 4);
+    void audio.sfx('star-hop', { at: star.group.position, volume: 0.7 });
+  };
+  /** Its song begins, and the story with it, on the next bar of what's playing now. */
+  const begin = () => {
+    const now = time();
+    telling = -(Math.ceil((now + 1.2) / 2) * 2 - now);
+    const mineNow = ++asked;
+    void audio.overlay(mine().story.music, () => (asked === mineNow ? telling : null)).then((o) => {
+      if (asked === mineNow) song = o;
+      else o?.stop(0.5, 1);
+    });
+  };
+  const smooth = (k: number) => {
+    const c = Math.min(1, Math.max(0, k));
+    return c * c * (3 - 2 * c);
+  };
+  /** Books in a row to choose from; then one of them held up in front of you, wherever you go, to be looked at. */
+  const reads = (dt: number, s: number) => {
+    const was = told;
+    told += dt;
+    const past = (at: number) => was < at && told >= at;
+    const near = s > TRAIN - 7 && s < TRAIN + 12;
+    const { camera } = ctx;
+    const tall = 2 * Math.tan((camera.fov * Math.PI) / 360);
+    const across = tall * camera.aspect;
+    toward += Math.atan2(Math.sin(walker.yaw - toward), Math.cos(walker.yaw - toward)) * (1 - Math.exp(-dt * 3));
+    const ahead = spot.set(-Math.sin(toward), 0, -Math.cos(toward));
+    right.set(Math.cos(toward), 0, -Math.sin(toward));
+    const away = Math.max(0.6 / (0.6 * tall), 0.86 / (0.95 * across));
+    hold.copy(walker.position).addScaledVector(ahead, away);
+    hold.y = walker.position.y + 1.62 + away * 0.05 * tall + 0.006 * Math.sin(clock * 1.3);
+    const row = books.map((_, i) => i).filter((i) => !read.has(i));
+    const far = Math.max(1.35, 0.95 / across);
+    const size = Math.min(0.84, (0.94 * across * far) / (Math.max(2, row.length) * 0.5));
+    const book = mine();
+    star.agility = 5;
+    star.excitement = 0.25;
+    let inside = false;
+    let over = -1;
+    if (tale === 'choosing') {
+      over = row[Math.floor(told / 1.15) % Math.max(1, row.length)] ?? 0;
+      if (near) {
+        star.agility = 7;
+        star.target.copy((books[over] as StarBook).group.position).y += 0.42 * size + 0.05 * Math.abs(Math.sin(clock * 5));
+      }
+      if (past(0.3) && near) ui.say(read.size ? 'There’s time for another.' : 'The books are free. Which one?', 5.5);
+      if (told > 1.2 && near && !offer) offer = ui.choose(row.map((i) => ({ label: (STORIES[i] as Story).title, onClick: () => choose(i) })));
+      if (!near && offer) withdraw();
+      // Walking with us, it chooses for itself: the once.
+      if (walker.auto && told > 9 && !read.size) choose(row[0] as number, false);
+      else if (walker.auto && told > 6.5 && read.size) next('closing');
+    } else if (tale === 'taking') {
+      star.target.copy(book.group.position).y += 0.42;
+      if (told > 1.5) next('opening');
+    } else if (tale === 'opening') {
+      // (the first of them the wrong way up, to begin with)
+      const first = !read.size;
+      book.open = Math.min(1, Math.max(0, (told - 0.1) / 1.2));
+      book.over = first ? (told < 3.2 ? smooth(told / 1.2) : 1 - smooth((told - 3.2) / 1.1)) : 0;
+      if (past(0.1)) void audio.sfx('letter', { at: book.group.position, volume: 0.5 });
+      if (past(0.5) && first) ui.say('It can’t read yet. That has never stopped it.', 4.4);
+      if (told > (first ? 4.3 : 0.9)) {
+        begin();
+        next('reading');
+      }
+    } else if (tale === 'reading') {
+      const { story } = book;
+      book.over = 0;
+      const before = telling;
+      telling = song ? song.time : telling + dt;
+      const now = (at: number) => before < at && telling >= at;
+      for (const line of story.reads) if (now(line.at)) ui.say(line.text, 5.6);
+      for (const at of story.spills) if (now(at)) star.burst(34, 1.5);
+      book.time = Math.max(0, telling);
+      book.reading = telling > 0;
+      inside = telling >= story.enter;
+      if (now(story.enter)) {
+        star.burst(20, 0.9);
+        void audio.sfx('star-hop', { at: star.group.position, volume: 0.5 });
+      }
+      // Along the top of the page to the edge of the picture, and in.
+      const k = smooth((telling - story.enter + 1.3) / 1.3);
+      star.target.copy(hold).addScaledVector(right, 0.04 + 0.2 * Math.sin(told * 1.7) * (1 - k) + 0.36 * k);
+      star.target.y += 0.4 - 0.24 * k + 0.02 * Math.sin(clock * 3);
+      if (inside) pages.star(star.target).applyMatrix4(book.group.matrixWorld);
+      if (telling >= LONG) {
+        read.add(which);
+        shelf.home = which;
+        if (!shelf.words.includes(story.word)) shelf.words.push(story.word);
+        next('knowing');
+      }
+    } else if (tale === 'knowing') {
+      // Out it comes again, with a word.
+      const word = book.story.word;
+      book.reading = false;
+      book.time += dt;
+      book.word = Math.min(1, Math.max(0, (told - 1.4) / 1.6));
+      star.excitement = 0.7;
+      if (past(0.05)) {
+        star.burst(30, 1.1);
+        void audio.sfx('star-hop', { at: star.group.position, volume: 0.7 });
+      }
+      if (past(1.2)) quiet(4.5);
+      if (past(1.5)) ui.say((['Most of it is still squiggles. But that one says “' + word + '.”', `And that one says “${word}.” It knows two.`, `And “${word}.” That’s three. It can practically read.`][read.size - 1] ?? '') as string, 5.4);
+      if (past(2)) star.burst(16, 0.7);
+      star.target.copy(hold).addScaledVector(right, 0.1 + 0.05 * Math.sin(told * 2)).y += 0.4;
+      if (told > 7) next(read.size < books.length && near ? 'choosing' : 'closing');
+    } else if (tale === 'closing') {
+      if (past(0.05)) {
+        quiet(2.5);
+        const unread = which < 0;
+        if (unread) which = 0;
+        shelf.home = which;
+        ui.say(unread ? 'It takes the one with a bat on the front. For the way home.' : `It’s taking the one about ${mine().story.about} home.`, 5);
+      }
+      star.target.copy(hold).addScaledVector(right, 0.12).y += 0.3;
+      if (past(1.9)) void audio.sfx('letter-in', { at: star.group.position, volume: 0.5 });
+      if (told > 2.9) {
+        next('kept');
+        star.hush = 0;
+        star.burst(12, 0.6);
+      }
+    }
+    // (it's walked away from: under its arm, then, and on)
+    if (s > 76 && tale !== 'closing' && tale !== 'kept') next('closing');
+    const shown = tale === 'taking' || tale === 'opening' || tale === 'reading' || tale === 'knowing';
+    // (it turns itself down, so as to see the pictures)
+    const low = shown ? 0.75 : 0;
+    star.hush += (low - star.hush) * (1 - Math.exp(-dt * 3));
+    star.presence += ((inside ? 0 : 1) - star.presence) * (1 - Math.exp(-dt * 9));
+    star.led = inside;
+
+    books.forEach((b, i) => {
+      const g = b.group;
+      const up = tale === 'choosing' && near && !read.has(i) && told > row.indexOf(i) * 0.16;
+      const chosen = i === which && (shown || (tale === 'closing' && told < 1.7));
+      const to = up || chosen ? 1 : 0;
+      out[i] = Math.max(0, Math.min(1, (out[i] as number) + (to ? dt : -dt) / 1.15));
+      held[i] = Math.max(0, Math.min(1, (held[i] as number) + (chosen ? dt : tale === 'closing' ? 0 : -dt) / 1.1));
+      if (!chosen || tale === 'closing') {
+        b.open = Math.max(0, b.open - dt / 0.8);
+        b.over = Math.max(0, b.over - dt);
+        b.reading = false;
+      }
+      g.visible = (out[i] as number) > 0.01 && tale !== 'kept';
+      if (!g.visible) return;
+      const place = row.indexOf(i);
+      const x = place < 0 ? 0 : (place - (row.length - 1) / 2) * 0.5 * size;
+      const h = smooth(held[i] as number);
+      const o = smooth(out[i] as number);
+      slot.copy(walker.position).addScaledVector(ahead.set(-Math.sin(toward), 0, -Math.cos(toward)), far).addScaledVector(right, x);
+      slot.y = walker.position.y + 1.6 + 0.012 * Math.sin(clock * 1.6 + i * 1.3) + (i === over ? 0.02 : 0);
+      slot.lerp(hold, h);
+      // (shut, it's all to the right of its spine)
+      const scale = (0.12 + 0.88 * o) * (size * (i === over ? 1.05 : 1) * (1 - h) + h);
+      slot.addScaledVector(right, -0.21 * (1 - Math.min(1, b.open)) * Math.cos(b.over * Math.PI) * scale);
+      const from = tale === 'closing' && i === which ? star.group.position : train.counter;
+      g.position.copy(from).lerp(slot, o);
+      g.scale.setScalar(scale);
+      g.rotation.set(-0.06 * h, toward - 0.5 * Math.atan(x / far) * (1 - h), b.over * Math.PI);
+      if (b.update(dt)) void audio.sfx('letter', { at: g.position, volume: 0.5 });
+    });
+  };
+  /** The book somebody means by looking along this ray: one of the row, or the one that's open. */
+  const meant = (ray: Ray): number => {
+    let best = -1;
+    let closest = 0.32;
+    books.forEach((b, i) => {
+      if (!b.group.visible) return;
+      const c = spot.copy(b.group.position).addScaledVector(right, b.open > 0.5 ? 0 : 0.21 * b.group.scale.x);
+      const d = ray.distanceToPoint(c) / Math.max(0.5, b.group.scale.x);
+      if (d < closest * (b.open > 0.5 ? 1.5 : 1)) {
+        closest = d;
+        best = i;
+      }
+    });
+    return best;
+  };
   const letGo = () => {
     // On a bar line, with the music that's theirs.
     const now = time();
@@ -281,6 +509,9 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
     scene,
     path,
     solids,
+    get engaged() {
+      return train.since >= 0 && tale !== 'kept';
+    },
     get music() {
       return act === 'village' ? 'pole' : 'upside';
     },
@@ -289,7 +520,7 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
 
     enter() {
       audio.preload('', ['letter', 'letter-in', 'letter-up', 'bell', 'chuff', 'car', 'tick', 'blink', 'wings-rush']);
-      audio.preloadCues(['upside', 'wings']);
+      audio.preloadCues(['upside', 'wings', ...STORIES.map((x) => x.music)]);
       Object.assign(ctx.post.grade, grade);
       lerpSky(ctx.sky.state, night, night, 1);
       shared.uFogColor.value.setRGB(0.0072, 0.0068, 0.0155);
@@ -342,16 +573,32 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
           star.excitement = 0.4;
           if (s > 50) once('train', 'A whole train, and nothing on it but books.', 5);
           // It can't leave a cord alone for ever.
-          if (s > TRAIN + 9 && train.since < 0) pull();
+          if (s > (walker.auto ? TRAIN - 3 : TRAIN + 5) && train.since < 0) pull();
+          // It goes along with the letters, to see each one come on; and then up to the counter.
+          if (train.since >= 0 && !train.spelled) {
+            star.agility = 6;
+            star.target.copy(train.letters[Math.min(4, Math.max(0, train.shown - 1))] as Vector3).y += 0.7 + 0.2 * Math.abs(Math.sin(clock * Math.PI));
+          }
+          if (tale === 'none' && train.spelled) next('choosing');
         }
+        // (wherever you've got to: it has to be put away again)
+        if (tale !== 'none' && tale !== 'kept') reads(dt, s);
         if (!posting) {
           const writing = s > 30 && s < 47 && !climbing && !said.has('no letter') && posted < 3;
           const pulling = s > 51 && s < TRAIN + 9 && train.since < 0;
+          const reading = tale === 'reading' && told > 5;
           if (writing && !offer) offer = ui.offer(posted ? 'Write another' : 'Write a letter', write);
           else if (pulling && !offer) offer = ui.offer('Pull the cord', pull);
-          else if (!writing && !pulling) withdraw();
+          else if (reading && !offer) offer = ui.offer('Close the book', () => next('closing'), true);
+          else if (!writing && !pulling && !reading && tale !== 'choosing') withdraw();
         }
-        if (s > 74 || (s > 71 && train.since >= 0 && now > train.since + 5)) {
+        // Walking with us, you stop a while to be read to.
+        const busy = train.since >= 0 && tale !== 'kept';
+        const stay = busy && s > TRAIN - 3 && s < TRAIN + 8;
+        walker.linger += ((stay ? 0 : 1) - walker.linger) * (1 - Math.exp(-dt * 1.4));
+        if (stay && walker.auto) walker.glance(train.kit.at(0.4, 1.75, 0.6), 0.5);
+        if (!(busy && (tale !== 'none' || s < 77)) && s > (train.since >= 0 ? 71 : 74)) {
+          walker.linger = 1;
           withdraw();
           go('inside');
         }
@@ -449,8 +696,9 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
       }
 
       const came = train.update(dt, now);
-      if (came === 0) void audio.sfx('chuff', { at: train.kit.at(6, 2, 0), volume: 0.9, send: 'music' });
-      if (came > 0) void audio.sfxIndex('car', came - 1, { at: train.kit.at(1.7 - (came - 1) * 3.95, 1.5, 1), volume: 0.9 });
+      if (came === 0) void audio.sfx('chuff', { at: train.kit.at(3.7, 4.6, 0), volume: 0.9, send: 'music' });
+      // (B, O, O, K, S: the same letter, the same sound)
+      if (came > 0) void audio.sfxIndex('car', [0, 1, 1, 0, 2][came - 1] as number, { at: train.letters[came - 1] as Vector3, volume: 0.9 });
       for (let i = 0; i < train.cells; i++) {
         lights.set(TRAIN_CELL + i, 0.1 + 0.9 * (train.level[i] as number), 0);
         ctx.glow.setLevel(trainGlow + i, train.level[i] as number);
@@ -460,6 +708,7 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
 
       ctx.glow.moving.length = 0;
       ctx.glow.moving.push(star.glow);
+      for (const b of books) if (b.group.visible) ctx.glow.moving.push(b.glow);
       if (gone > 0 && gone < 9) {
         const q = bats.way.getPointAt(Math.min(0.99, (12 + gone * 13) / bats.long), spot);
         ctx.glow.moving.push({ x: q.x, z: q.z, radius: 9, y: Math.max(0.5, q.y - 3), color: new Color(0.6, 0.6, 0.35), intensity: 0.8 });
@@ -467,6 +716,14 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
     },
 
     pick(ray: Ray): TapAction | null {
+      const at = meant(ray);
+      if (at >= 0 && tale === 'choosing') return () => choose(at);
+      if (at >= 0 && tale === 'reading' && star.presence < 0.5)
+        return () => {
+          mine().poke();
+          star.burst(14, 0.8);
+          void audio.sfx('star-hop', { at: star.group.position, volume: 0.6 });
+        };
       if (ray.distanceToPoint(star.group.position) < 0.4 + star.group.position.distanceTo(ray.origin) * 0.03)
         return () => {
           star.burst(24);
@@ -480,11 +737,22 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
     },
 
     cue(moment) {
-      const to = { shop: 14, mail: 33, train: 53, mouth: 74, bats: FIRST - 9.6, out: END - 3, end: path.length - 12 }[moment];
+      const to = { shop: 14, mail: 33, train: 53, books: TRAIN, mouth: 74, bats: FIRST - 9.6, out: END - 3, end: path.length - 12 }[moment];
       if (to === undefined) return;
       walker.setPath(path, to);
       withdraw();
+      quiet(0.4);
+      next('none');
+      star.led = false;
+      star.presence = 1;
+      star.hush = 0;
+      which = -1;
+      read.clear();
+      out.fill(0);
+      held.fill(0);
+      for (const b of books) b.group.visible = false;
       go('village');
+      if (moment === 'books') train.since = Math.max(0, time() - 30);
       if (moment === 'mouth' || moment === 'bats') go('inside');
       if (moment === 'out' || moment === 'end') {
         gone = moment === 'out' ? 3 : 14;
@@ -499,10 +767,14 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
     dispose() {
       withdraw();
       wings?.stop(3, 0);
+      asked++;
+      song?.stop(3, 0);
       lights.dispose();
       shop.dispose();
       tent.dispose();
       train.dispose();
+      for (const b of books) b.dispose();
+      pages.dispose();
       grove.dispose();
       tunnel.dispose();
       bats.dispose();

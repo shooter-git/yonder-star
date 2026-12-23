@@ -9,6 +9,7 @@ import { shared } from '../engine/shared.ts';
 import { lerpSky, skyState, treeLine } from '../engine/sky.ts';
 import { skyline } from '../scenes/distance.ts';
 import { Grove } from '../scenes/grove.ts';
+import { Road, ROAD_WASH } from '../scenes/road.ts';
 import { CALL, CALL_EVERY, StarTunnel } from '../scenes/starTunnel.ts';
 import { fir, TINT } from '../scenes/wrapped.ts';
 import type { Chapter, ChapterContext, TapAction } from './types.ts';
@@ -24,6 +25,8 @@ import type { Chapter, ChapterContext, TapAction } from './types.ts';
 const MOON = new Vector3(0.3, 0.9, 0.31).normalize();
 const FROM = 36;
 const TO = 104;
+/** The road stops this far short of the end: the rest is grass (m). */
+const OFF = 11;
 /** Where it hides: how far in, which side, how high. */
 const HIDES: [number, number, number][] = [
   [52, 1, 2.7],
@@ -52,7 +55,7 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
       [-118, 49.4],
       [-130, 51.6],
     ],
-    () => 6,
+    () => 5.8,
   );
   const v = new Vector2();
   const tangent = new Vector2();
@@ -63,10 +66,12 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
   const bounds: Bounds = [-172, -40, 212, 132];
   const mask = new GroundMask(bounds, 5);
   const line: [number, number][] = path.points.filter((_, i) => i % 6 === 0).map((p) => [p.x, p.y]);
-  mask.stroke([[26, -6], [12, -1.5], ...line], 7, 'r', 1);
+  // (the road ends here, short of the dark field)
+  const road = new Road([[26, -6], [12, -1.5], ...line.filter((_, i) => i * 1.5 < path.length - OFF)], { opens: 'end' });
+  road.pave(mask);
   mask.soften(1.6);
-  scene.add(ground({ mask, a: ctx.surface('asphalt'), aScale: 3.4, b: ctx.surface('dryGrass'), bScale: 1.8, tone: 0.9, extent: 700 }));
-  const road = { mask: mask.texture(), bounds: mask.bounds };
+  scene.add(ground({ mask, a: ctx.surface('asphalt'), aScale: 3.4, b: ctx.surface('dryGrass'), bScale: 1.8, tone: 0.92, wash: ROAD_WASH, extent: 700 }));
+  scene.add(road.curbs());
 
   const lamps: Lamp[] = [];
   const glow: GlowLight[] = [];
@@ -119,7 +124,7 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
       if (i < 4) glow.push({ x: p.x, z: p.z, radius: 3.4, y: 0.4, color: new Color(1, 0.5, 0.16), intensity: 0.45 });
     }
 
-  const lights = new Lamps(lamps, { cells: 1 + tunnel.cells, road: { ...road, every: tier === 'high' ? 3 : tier === 'mid' ? 5 : 9, gain: 0.7 } });
+  const lights = new Lamps(lamps, { cells: 1 + tunnel.cells });
   scene.add(lights.mesh);
   scene.add(skyline(420));
   scene.add(treeLine({ radius: 330, height: 13, color: new Color(0.004, 0.005, 0.012), under: new Color(0.014, 0.009, 0.026), seed: 21 }));
@@ -211,7 +216,9 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
     solids,
     music: 'stars',
     ambience: 'field',
-    steps: 'step-gravel',
+    get steps() {
+      return walker.s < path.length - OFF ? 'step-gravel' : 'step-grass';
+    },
 
     enter() {
       audio.preload('', ['call', 'starnote', 'found', 'dazzle']);

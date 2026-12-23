@@ -145,9 +145,9 @@ export class Quilt {
         const mid = r * ACROSS + 6 + e * 4;
         const c = new Color(0, 0, 0);
         for (let k = -2; k <= 2; k++) c.add(this.tints[Math.max(r * ACROSS, Math.min(r * ACROSS + 12, mid + k))] as Color);
-        c.multiplyScalar(0.2).lerp(new Color(0.5, 0.2, 0.9), 0.3);
+        c.multiplyScalar(0.2).lerp(new Color(0.5, 0.2, 0.9), 0.2);
         const q = this.at(from + (r + 0.5) * PATCH, e * 3.1, 0);
-        this.glow.push({ x: q.x, z: q.z, radius: 5.4, y: 3.2, color: c, intensity: 0.62 });
+        this.glow.push({ x: q.x, z: q.z, radius: 4.6, y: 3.2, color: c, intensity: 0.95 });
       }
   }
 
