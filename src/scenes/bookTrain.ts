@@ -9,7 +9,7 @@ import { drift } from './workshop.ts';
 /** Painted blocks on the side of it, one letter each. */
 const WORD = 'BOOKS';
 const TITLES = [
-  'The Moon Went Home', 'Eleven Mittens', 'Soup, Mostly', 'A Bat Named Tuesday', 'One More Page', 'Snow for Beginners', 'Who Wound the Clock',
+  'To the Moon and Back', 'Eleven Mittens', 'Cookies with Oma', 'Papa’s Turn', 'One More Page', 'Snow for Beginners', 'Who Wound the Clock',
   'Left Shoe, Right Shoe', 'The Long Way Round', 'Small Boats', 'A Field at Night', 'Pie', 'Where the River Sleeps', 'The Owl Said No',
   'Nearly Morning', 'Up', 'The Bear on the Duck', 'Forty Lanterns', 'It Was a Very Big Hat', 'Not Tired',
 ];

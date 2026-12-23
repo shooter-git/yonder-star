@@ -310,7 +310,7 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
     const about = (STORIES[i] as Story).about;
     next('taking');
     mine().first();
-    ui.say(you ? (['It was hoping you’d say that one.', 'That was its other favorite.', 'It was saving that one.'][read.size] as string) : `It takes a long time to choose. Then it takes ${about}.`, 4);
+    ui.say(you ? (['It was hoping you’d say that one.', 'That was its other favorite.', 'It was saving that one.'][read.size] as string) : `It takes a long time to choose. Then it takes the one with ${about}.`, 4);
     void audio.sfx('star-hop', { at: star.group.position, volume: 0.7 });
   };
   /** Its song begins, and the story with it, on the next bar of what's playing now. */
@@ -424,7 +424,7 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
         const unread = which < 0;
         if (unread) which = 0;
         shelf.home = which;
-        ui.say(unread ? 'It takes the one with a bat on the front. For the way home.' : `It’s taking the one about ${mine().story.about} home.`, 5);
+        ui.say(unread ? `It takes the one with ${mine().story.about}. For the way home.` : `It’s taking the one with ${mine().story.about} home.`, 5);
       }
       star.target.copy(hold).addScaledVector(right, 0.12).y += 0.3;
       if (past(1.9)) void audio.sfx('letter-in', { at: star.group.position, volume: 0.5 });

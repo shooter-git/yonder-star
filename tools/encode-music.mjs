@@ -18,9 +18,9 @@ const SONGS = {
   trees: { song: 'the-wrapped-trees' },
   pole: { song: 'the-north-pole' },
   // (the three books on the train: each read through once)
-  'book-bat': { song: 'a-bat-named-tuesday', once: true },
-  'book-soup': { song: 'soup-mostly', once: true },
-  'book-moon': { song: 'the-moon-went-home', once: true },
+  'book-oma': { song: 'cookies-with-oma', once: true },
+  'book-papa': { song: 'papa-s-turn', once: true },
+  'book-momma': { song: 'to-the-moon-and-back', once: true },
   upside: { song: 'upside-down' },
   wings: { song: 'every-wing', loop: [48, 80] },
   wheel: { song: 'going-round' },

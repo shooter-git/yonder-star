@@ -118,17 +118,17 @@
    "loopStart": 80,
    "tailSeconds": 4
   },
-  "book-bat": {
-   "file": "music/book-bat.mp3",
-   "title": "A Bat Named Tuesday"
+  "book-oma": {
+   "file": "music/book-oma.mp3",
+   "title": "Cookies with Oma"
   },
-  "book-soup": {
-   "file": "music/book-soup.mp3",
-   "title": "Soup, Mostly"
+  "book-papa": {
+   "file": "music/book-papa.mp3",
+   "title": "Papa’s Turn"
   },
-  "book-moon": {
-   "file": "music/book-moon.mp3",
-   "title": "The Moon Went Home"
+  "book-momma": {
+   "file": "music/book-momma.mp3",
+   "title": "To the Moon and Back"
   }
  },
  "ambience": {

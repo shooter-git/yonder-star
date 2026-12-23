@@ -700,8 +700,14 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
           if (b > 3.9) once('in', 'And everybody gets in.', 4.5);
           if (b > 9.2) once('telling', 'It’s telling the small one all about it. From the beginning.', 6.5);
           if (b > 16.2) {
-            const n = shelf.words.length;
-            once('reading', n ? `Then it opens its book, and reads to it. It knows ${['one', 'two', 'three'][Math.min(3, n) - 1]} of the words.` : 'Then it opens its book. It can’t read yet. That has never stopped it.', 6.5);
+            const known = shelf.words;
+            once('reading', known.length ? 'Then it opens its book, and reads to it.' : 'Then it opens its book. It can’t read yet. That has never stopped it.', known.length ? 4.6 : 6.5);
+            // (whose names they are)
+            if (known.length && b > 21) {
+              const last = known.length - 1;
+              const names = STORIES.map((x) => x.word).filter((w) => known.includes(w)).map((w, i) => `“${w}${i === last ? '.' : i < last - 1 ? ',' : ''}”${i === last ? '' : i === last - 1 ? ' and ' : ' '}`);
+              once('words', `It knows ${['one', 'two', 'three'][last]} of the words. ${names.join('')}`, 5.4);
+            }
           }
           if (!ended && b > 27) {
             ended = true;

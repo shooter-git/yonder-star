@@ -131,13 +131,16 @@ export class Pages {
     squiggle(g, 374, PRINT, 96, 51 + part * 7);
     if (word > 0.3) {
       g.save();
-      g.translate(612, PRINT - 12);
+      g.translate(600, PRINT - 12);
       g.scale(1 + 0.25 * Math.sin(Math.PI * ease(word)), 1 + 0.25 * Math.sin(Math.PI * ease(word)));
       g.globalAlpha = ease(word * 1.6 - 0.5);
       g.fillStyle = '#8f1500';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.font = "700 66px Georgia, 'Times New Roman', serif";
+      // (a longer word is set a little smaller, to sit between the squiggles)
+      const fit = Math.min(1, 158 / g.measureText(story.word).width);
+      g.scale(fit, fit);
       g.fillText(story.word, 0, 0);
       g.restore();
     }

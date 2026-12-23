@@ -123,12 +123,25 @@ platform with a clock. The Small Light stirs here, and the Star shows it everyth
 - **Do:** write a letter and post it. Letters are kept, and hang as tiny lights in the last chapter.
 - Pull the cord and the train's lamps come on, letter by letter: B, O, O, K, S.
 
-The books are free. There are three on the counter, and you choose: *A Bat Named Tuesday*, *Soup, Mostly*, or
-*The Moon Went Home*. The Star can't read yet, which has never stopped it. It opens the book upside down, turns it
+The books are free. There are three on the counter, and you choose: *Cookies with Oma*, *Papa's Turn*, or
+*To the Moon and Back*. The Star can't read yet, which has never stopped it. It opens the book upside down, turns it
 round, and reads to you anyway, following the squiggles with a small light; and the pictures **move**, and it
-climbs in among them. It hangs upside down beside the bat. It falls in the soup. It walks the moon home by the hand and
-tucks it in. Each book is half a minute long and has a song of its own. By the end of it, one of the squiggles has turned
-into a word, and that's a word the Star knows.
+climbs in among them, because it knows everybody in there.
+
+- ***Cookies with Oma.*** Oma is a bear with her hair up. She has the rolling pin; the Star has the flour, all of it. They
+  cut out a heart, a moon and a tree, and the Star lies down in the dough and makes one more the easy way. Then
+  they have to wait. They break the star one in half, and the smallest is for somebody small.
+- ***Papa's Turn.*** Papa is a bat in a flat cap, and he deals the cards hanging upside down, which he says is the right way
+  up. The Star hides its cards very carefully and shines right through them. Papa looks at the moon instead. They
+  build a house of cards as high as it goes, and it's even better falling down. The Star wins. Papa had a very good card,
+  and never says.
+- ***To the Moon and Back.*** Momma is an owl. The Star is extremely not tired, and has five points to tuck in. "I love you to
+  the moon and back," says Momma; so they go and see how far that is, quilt and all, and once around to be sure. "I
+  know," says the Star, when she says it again. "I've been." She stays until it's asleep, and a bit longer.
+
+Each book is half a minute long and has a song of its own; in the last one, what Momma says has a tune, a note to a
+syllable, that goes up as far as the moon and comes home. By the end of a book one of the squiggles has turned into a word,
+and that's a word the Star knows. There are three of them: *Oma*, *Papa* and *Momma*.
 
 - **Do:** choose a book, and another if you like. Touch the page while it's in there.
 
@@ -207,7 +220,7 @@ you one more thing, high up beside the tree: a big star and a small one, side by
 straight back down and lands next to the small one, the keys are found, and everybody gets in. The last thing you see
 is a black minivan in a dark car park, lit up from the inside, with two lights in the back: the big one behind the
 passenger's seat, and the small one behind the driver's. One of them is still talking.
-Then it opens the book it brought from the train, and reads to the other one.
+Then it opens the book it brought from the train, and reads to the other one, with all the words it knows.
 
 - **Do:** walk slowly. Take the Star's hands. There's nothing to solve here.
 
