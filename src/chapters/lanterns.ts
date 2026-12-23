@@ -293,14 +293,25 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
     walker.yaw += Math.atan2(Math.sin(yaw - walker.yaw), Math.cos(yaw - walker.yaw)) * k;
     walker.pitch += (Math.max(-0.35, Math.min(high, pitch)) - walker.pitch) * k;
   };
-  /** Leans in, to see something small a little way off; or back out again. */
-  const FOV = camera.fov;
+  /**
+   * Leans in, to see something small a little way off; or back out again. The stage sets the lens wide again
+   * whenever the screen turns or the resolution steps (often, on a phone), so how far in we are is kept here
+   * and put back over whatever it set.
+   */
+  let wide = camera.fov;
+  let lens = wide;
+  let near = 0;
   const lean = (closer: boolean, dt: number) => {
-    const to = closer && !reducedMotion && !walker.lookedRecently(4) ? FOV * 0.32 : FOV;
-    if (Math.abs(to - camera.fov) < 0.01) return;
-    camera.fov += (to - camera.fov) * (1 - Math.exp(-dt * 0.9));
+    if (camera.fov !== lens) wide = camera.fov;
+    near += ((closer ? 1 : 0) - near) * (1 - Math.exp(-dt * 0.9));
+    if (near < 0.0005) near = 0;
+    lens = wide * (1 - 0.68 * near);
+    if (camera.fov === lens) return;
+    camera.fov = lens;
     camera.updateProjectionMatrix();
   };
+  /** Whether it has leaned in to the car (once, and not while you're looking at something else). */
+  let leaned = false;
   /** Up the outside of the tree, the way it came down: 0 the grass, 1 the top. */
   const climb = (k: number, out: Vector3) => {
     const u = 0.9 * (1 - k) ** 1.15;
@@ -633,7 +644,9 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
           // (the car; then what's being drawn; then all of it: the two of them, the drawing, and the tree with its star;
           // then who's reading to whom; and last a little lower, so there's dark ground under it for the last words)
           const inside = t > DONE + 18 && t < DONE + 27;
-          lean(inside, dt);
+          // (in once and out once: touching the screen turns your head, but doesn't start it over)
+          if (inside && t < DONE + 22 && !reducedMotion && !walker.lookedRecently(4)) leaned = true;
+          lean(inside && leaned, dt);
           show(t < D0 - 1.2 ? spot.set(middle.x, 2.6, middle.z) : t < DONE + 0.6 ? spot.set(drawn[0]!.x, 15, drawn[0]!.z + 4) : inside ? spot.copy(van.lap) : spot.set(-44, t < DONE + 18 ? 9.5 : 0.6, -17), dt, t < DONE + 18 ? 0.9 : inside ? 1.1 : 0.7, 0.62);
           if (t > 0.8) once('wait', 'While somebody looks for the keys, it draws you something.', 6.5);
           for (let i = 0; i < line2; i++) lights.set(2 + i, 0.85 + 0.15 * Math.sin(clock * 2 + i), 0.6 * Math.exp(-Math.max(0, k * DRAW - i) * 0.4) * (k < 1 ? 1 : 0));
@@ -849,8 +862,10 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
     finished: () => false,
 
     dispose() {
-      camera.fov = FOV;
-      camera.updateProjectionMatrix();
+      if (camera.fov === lens) {
+        camera.fov = wide;
+        camera.updateProjectionMatrix();
+      }
       book.dispose();
       pages.dispose();
       offer?.();
