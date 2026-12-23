@@ -418,7 +418,8 @@ body {
   right: calc(12px + env(safe-area-inset-right));
   width: min(300px, calc(100vw - 90px));
   /* From under its button to just above the bottom edge (and the home indicator), scrolling. */
-  max-height: calc(100% - 84px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  /* (its own padding and edge are 22px of that) */
+  max-height: calc(100% - 106px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 10px;
@@ -503,6 +504,13 @@ html.ys-menu-open .ats-touch {
   font: 400 0.75rem / 1 var(--ys-serif);
   letter-spacing: 0.3em;
   text-transform: uppercase;
+  color: var(--ys-dim);
+}
+.ys-version {
+  margin: 14px 0 0;
+  font: 400 0.75rem / 1.2 var(--ys-serif);
+  letter-spacing: 0.06em;
+  text-align: center;
   color: var(--ys-dim);
 }
 .ys-slider {

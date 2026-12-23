@@ -23,6 +23,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      # The walk shows package.json's version in its settings: a release has to be the same one.
+      - name: The release is the version it says it is
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: test "$TAG" = "v$(node -p "require('./package.json').version")"
       - uses: pnpm/action-setup@v4
         with:
           version: 10

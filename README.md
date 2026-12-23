@@ -58,6 +58,13 @@ Opened on its own, it can be added to a home screen: Share → **Add to Home Scr
 iPad, ⋮ → **Install app** in Chrome on Android, the install icon in the address bar on a computer. It
 opens full screen, and once the night has been walked through it plays offline.
 
+## Versions
+
+The walk says which version it is at the bottom of its settings (the star, top right), and reads it from
+`package.json`. To publish one: raise that number, push, and publish a GitHub release tagged `v` and the
+same number. The release puts it on the site, unless the two don't match. (The repository's
+`github-pages` environment has to allow `v*` tags for that; until it does, run the Pages workflow on `main`.)
+
 ## What isn't here
 
 No people are shown. No real brands, signs or characters are copied: every creature, sign and set

@@ -1,7 +1,7 @@
 {
   "name": "yonder-star",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "A walk through a mile of lights with a runaway star, one December night.",
   "license": "MIT",
   "type": "module",

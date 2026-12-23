@@ -1,3 +1,4 @@
+import { version } from '../../package.json';
 import { SOUND_DEFAULTS } from './audio.ts';
 import { keepInView, letterCard, sealLetter } from './letterCard.ts';
 
@@ -330,7 +331,7 @@ export class UI {
     this.menu.append(this.settings());
   }
 
-  /** The settings: a row that opens two sliders (the music; the sounds of the world) and a reset. */
+  /** The settings: a row that opens two sliders (the music; the sounds of the world), a reset, and which version this is. */
   private settings(): HTMLElement {
     const wrap = document.createElement('div');
     wrap.className = 'ys-settings-wrap';
@@ -358,7 +359,8 @@ export class UI {
           aria-describedby="ys-vol-sounds-note">
         <small id="ys-vol-sounds-note">Wind, footsteps and bells</small>
       </div>
-      <button type="button" class="ys-button ys-quiet ys-reset">Back to default</button>`;
+      <button type="button" class="ys-button ys-quiet ys-reset">Back to default</button>
+      <p class="ys-version">Yonder Star ${version}</p>`;
     const inputs = [...panel.querySelectorAll<HTMLInputElement>('.ys-range')];
     const show = () => {
       for (const r of inputs) {
