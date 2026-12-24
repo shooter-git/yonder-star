@@ -31,7 +31,7 @@ The story, chapter by chapter, is in [docs/STORY.md](docs/STORY.md).
 | VIII | The Lantern Field | Paper lanterns, all the way home. |
 
 Walk at your own pace, or let **Walk with me** walk for you, from a dawdle to striding out (in the
-settings, under the star in the corner). Letters you post stay on your device.
+settings, under the star in the corner, which also say how long the whole walk takes at that pace). Letters you post stay on your device.
 With reduced motion switched on, the view keeps still and only the lights turn.
 
 ## The music

@@ -1,6 +1,6 @@
 import { SOUND_DEFAULTS } from './audio.ts';
 import { keepInView, letterCard, sealLetter } from './letterCard.ts';
-import { STROLL } from './rig.ts';
+import { STROLL, wholeWalk } from './rig.ts';
 import { version } from '../version.ts';
 
 /** The settings' two sound levels, 0-100 (SLIDER_DEFAULT is the mix as made). */
@@ -399,7 +399,7 @@ export class UI {
         <output for="ys-pace"></output>
         <input id="ys-pace" class="ys-range ys-pace" type="range" min="${STROLL.slowest}" max="${STROLL.fastest}" step="0.05"
           aria-describedby="ys-pace-note">
-        <small id="ys-pace-note"></small>
+        <small id="ys-pace-note" class="ys-pace-note"><span></span><span class="ys-whole"></span></small>
       </div>
       <p class="ys-settings-title">Sound</p>
       <div class="ys-slider">
@@ -423,9 +423,12 @@ export class UI {
       const mph = `${(this.pace * 2.23694).toFixed(1)} mph`;
       pace.value = String(this.pace);
       pace.style.setProperty('--fill', `${((this.pace - STROLL.slowest) / (STROLL.fastest - STROLL.slowest)) * 100}%`);
-      pace.setAttribute('aria-valuetext', `${words}, ${mph}`);
+      const minutes = Math.round(wholeWalk(this.pace));
+      pace.setAttribute('aria-valuetext', `${words}, ${mph}, the whole walk takes about ${minutes} minutes`);
       (pace.parentElement?.querySelector('output') as HTMLOutputElement).textContent = words;
-      (panel.querySelector('#ys-pace-note') as HTMLElement).textContent = `About ${mph}`;
+      const [speed, time] = panel.querySelectorAll<HTMLElement>('.ys-pace-note span');
+      if (speed) speed.textContent = `About ${mph}`;
+      if (time) time.textContent = `Whole walk: about ${minutes} min`;
       for (const r of inputs) {
         const v = this.sound[r.dataset.k as keyof SoundSettings];
         r.value = String(v);
