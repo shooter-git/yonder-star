@@ -1,6 +1,7 @@
 import { version } from '../../package.json';
 import { SOUND_DEFAULTS } from './audio.ts';
 import { keepInView, letterCard, sealLetter } from './letterCard.ts';
+import { STROLL } from './rig.ts';
 
 /** The settings' two sound levels, 0-100 (SLIDER_DEFAULT is the mix as made). */
 export type SoundSettings = {
@@ -8,12 +9,21 @@ export type SoundSettings = {
   sounds: number;
 };
 
+/** How fast "Walk with me" goes, in words, by its pace (m/s): each up to here. */
+const PACES: [number, string][] = [
+  [0.65, 'Dawdling'],
+  [0.85, 'Ambling'],
+  [1.15, 'Strolling'],
+  [1.4, 'Walking'],
+  [9, 'Striding out'],
+];
+
 type ChapterEntry = { numeral: string; name: string; reached: boolean; go: () => void };
 
 /**
  * Everything drawn over the world: the title, chapter cards, story lines, hints and the two
  * controls (walk with me, chapters). The app's own menu button lives in the top-left corner,
- * so nothing goes there. The chapters menu also holds the settings (the sound levels).
+ * so nothing goes there. The chapters menu also holds the settings (the walk's pace, the sound levels).
  */
 const TITLE_HEADING = `
         <p class="ys-kicker">One December night, a mile of lights</p>
@@ -53,11 +63,17 @@ export class UI {
   private chapters: ChapterEntry[] = [];
   private sound: SoundSettings = { ...SOUND_DEFAULTS };
   private soundChanged: ((v: SoundSettings, done: boolean) => void) | null = null;
+  private pace = STROLL.usual;
+  private paceChanged: ((metresPerSecond: number, done: boolean) => void) | null = null;
   private settingsOpen = false;
   /** The end of the night's card, while it's up. */
   private endingCard: HTMLElement | null = null;
   private endingDone: (() => void) | null = null;
   private lineTimer = 0;
+  /** When the line showing could have been read, and what's waiting to be said after it. */
+  private readBy = 0;
+  private nextLines: { text: string; seconds: number }[] = [];
+  private turnTimer = 0;
   private cardTimer = 0;
   private hintTimer = 0;
 
@@ -267,15 +283,39 @@ export class UI {
       this.waiting = { text, seconds };
       return;
     }
+    // However fast you walk, a line stays until it could have been read: the next waits for it (four at most).
+    if (this.nextLines.length || (this.line.classList.contains('ys-show') && performance.now() < this.readBy)) {
+      this.nextLines.push({ text, seconds });
+      if (this.nextLines.length > 4) this.nextLines.shift();
+      if (this.nextLines.length === 1) this.turnLine();
+      return;
+    }
+    this.showLine(text, seconds);
+  }
+
+  private showLine(text: string, seconds: number) {
     this.line.textContent = text;
     this.line.classList.add('ys-show');
+    this.readBy = performance.now() + Math.min(seconds, 0.9 + text.length * 0.045) * 1000;
     clearTimeout(this.lineTimer);
     this.lineTimer = window.setTimeout(() => this.line.classList.remove('ys-show'), seconds * 1000);
+  }
+
+  /** Goes on to the line that's waiting, once the one showing could have been read. */
+  private turnLine() {
+    clearTimeout(this.turnTimer);
+    this.turnTimer = window.setTimeout(() => {
+      const next = this.nextLines.shift();
+      if (next) this.showLine(next.text, next.seconds);
+      if (this.nextLines.length) this.turnLine();
+    }, Math.max(0, this.readBy - performance.now()));
   }
 
   /** Takes the line of story away now (something's happening that needs no words). */
   hush() {
     this.waiting = null;
+    this.nextLines = [];
+    clearTimeout(this.turnTimer);
     clearTimeout(this.lineTimer);
     this.line.classList.remove('ys-show');
   }
@@ -310,6 +350,13 @@ export class UI {
     this.renderMenu();
   }
 
+  /** The pace of "Walk with me" shown in the settings (m/s); `onChange` hears every move (`done` when it's let go). */
+  setPace(metresPerSecond: number, onChange: (metresPerSecond: number, done: boolean) => void) {
+    this.pace = metresPerSecond;
+    this.paceChanged = onChange;
+    this.renderMenu();
+  }
+
   private renderMenu() {
     this.menu.innerHTML = '';
     const h = document.createElement('p');
@@ -331,7 +378,7 @@ export class UI {
     this.menu.append(this.settings());
   }
 
-  /** The settings: a row that opens two sliders (the music; the sounds of the world), a reset, and which version this is. */
+  /** The settings: a row that opens the sliders (the walk's pace; the music; the sounds of the world), a reset, and which version this is. */
   private settings(): HTMLElement {
     const wrap = document.createElement('div');
     wrap.className = 'ys-settings-wrap';
@@ -346,6 +393,14 @@ export class UI {
     panel.id = 'ys-settings';
     panel.hidden = !this.settingsOpen;
     panel.innerHTML = `
+      <p class="ys-settings-title">Walk with me</p>
+      <div class="ys-slider">
+        <label for="ys-pace">Pace</label>
+        <output for="ys-pace"></output>
+        <input id="ys-pace" class="ys-range ys-pace" type="range" min="${STROLL.slowest}" max="${STROLL.fastest}" step="0.05"
+          aria-describedby="ys-pace-note">
+        <small id="ys-pace-note"></small>
+      </div>
       <p class="ys-settings-title">Sound</p>
       <div class="ys-slider">
         <label for="ys-vol-music">Music</label>
@@ -361,8 +416,16 @@ export class UI {
       </div>
       <button type="button" class="ys-button ys-quiet ys-reset">Back to default</button>
       <p class="ys-version">Yonder Star ${version}</p>`;
-    const inputs = [...panel.querySelectorAll<HTMLInputElement>('.ys-range')];
+    const inputs = [...panel.querySelectorAll<HTMLInputElement>('.ys-range[data-k]')];
+    const pace = panel.querySelector('.ys-pace') as HTMLInputElement;
     const show = () => {
+      const words = PACES.find(([to]) => this.pace <= to + 1e-6)?.[1] ?? '';
+      const mph = `${(this.pace * 2.23694).toFixed(1)} mph`;
+      pace.value = String(this.pace);
+      pace.style.setProperty('--fill', `${((this.pace - STROLL.slowest) / (STROLL.fastest - STROLL.slowest)) * 100}%`);
+      pace.setAttribute('aria-valuetext', `${words}, ${mph}`);
+      (pace.parentElement?.querySelector('output') as HTMLOutputElement).textContent = words;
+      (panel.querySelector('#ys-pace-note') as HTMLElement).textContent = `About ${mph}`;
       for (const r of inputs) {
         const v = this.sound[r.dataset.k as keyof SoundSettings];
         r.value = String(v);
@@ -381,9 +444,17 @@ export class UI {
       });
       r.addEventListener('change', () => this.soundChanged?.({ ...this.sound }, true));
     }
+    pace.addEventListener('input', () => {
+      this.pace = Number(pace.value);
+      show();
+      this.paceChanged?.(this.pace, false);
+    });
+    pace.addEventListener('change', () => this.paceChanged?.(this.pace, true));
     (panel.querySelector('.ys-reset') as HTMLButtonElement).addEventListener('click', () => {
       this.sound = { ...SOUND_DEFAULTS };
+      this.pace = STROLL.usual;
       show();
+      this.paceChanged?.(this.pace, true);
       this.soundChanged?.({ ...this.sound }, true);
     });
     open.addEventListener('click', () => {

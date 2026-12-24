@@ -149,6 +149,8 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
   let hop = 0;
   let auto = 0;
   let offer: (() => void) | null = null;
+  /** When it last held out its hands to you (s into the scene): walking by itself, the walk gives you a moment to see it. */
+  let asked = 0;
   let arrived = false;
   let told = 0;
   let song: Overlay | null = null;
@@ -332,9 +334,10 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
             offer = ui.offer('Take its hands', () => take(ONCE_THROUGH));
             ui.say('It holds out both its hands.', 6);
             ui.showHint(ctx.portal.viewport.touch ? 'Press and hold to spin' : 'Hold the mouse button, or Space, to spin', 14);
+            asked = t;
           }
           if (walker.holding(0.22)) take(0);
-          else if (walker.auto && t > 2.6) take(ONCE_THROUGH);
+          else if (walker.auto && t > Math.max(2.6, asked + 2.4)) take(ONCE_THROUGH);
         } else if (offer && !close) {
           offer();
           offer = null;

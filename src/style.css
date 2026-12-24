@@ -487,7 +487,7 @@ html.ys-menu-open .ats-touch {
   visibility: hidden;
 }
 
-/* The settings, under the chapters: two sound levels and a way back to the mix as made. */
+/* The settings, under the chapters: the walk's pace, two sound levels, and a way back to how it was made. */
 .ys-settings-wrap {
   margin-top: 8px;
   padding-top: 8px;
@@ -505,6 +505,9 @@ html.ys-menu-open .ats-touch {
   letter-spacing: 0.3em;
   text-transform: uppercase;
   color: var(--ys-dim);
+}
+.ys-slider + .ys-settings-title {
+  margin-top: 22px;
 }
 .ys-version {
   margin: 14px 0 0;

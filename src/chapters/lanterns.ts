@@ -38,6 +38,8 @@ const MOON = new Vector3(0.227, 0.925, 0.306).normalize();
 /** The last song (s, in bars of two): the present, its climb, and the top of the tree coming on. */
 const CLIMB = 8;
 const CROWN = 24;
+/** What matters most tonight. */
+const OURS = 'That one belongs to the tree. This one’s coming home with you.';
 const LET_GO = 40;
 
 type Act = 'snow' | 'ahead' | 'beside' | 'asking' | 'spinning' | 'awake' | 'gift' | 'home' | 'end' | 'stay';
@@ -262,6 +264,8 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
   /** When the drawing in the sky is done (s into the last scene). */
   const DONE_IN = reducedMotion ? 9 : 15;
   const said = new Set<string>();
+  /** When it last held out its hands to you (s into the scene): walking by itself, the walk gives you a moment to see it. */
+  let asked = 0;
   const seen = new Set<string>();
   const go = (a: Act) => {
     act = a;
@@ -479,9 +483,10 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
           if (!offer && spin.phase === 'off') {
             offer = ui.offer('Take its hands', () => take(ONCE_THROUGH));
             once('more', 'One more time. Slowly.', 6);
+            asked = t;
           }
           if (walker.holding(0.22)) take(0);
-          else if (walker.auto && t > 3) take(ONCE_THROUGH);
+          else if (walker.auto && t > Math.max(3, asked + 2.4)) take(ONCE_THROUGH);
         } else if (offer && !close) {
           offer();
           offer = null;
@@ -583,7 +588,7 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
           newest.presence = Math.max(0, 0.72 - (q - CROWN) * 0.9);
           newest.lean = 0;
           if (q > CROWN + 2) once('answer', 'And every light you passed tonight answers.', 6);
-          if (q > CROWN + 9) once('ours', 'That one belongs to the tree. This one’s coming home with you.', 6.5);
+          if (q > CROWN + 9) once('ours', OURS, 6.5);
           // (up at it first; then out along the ground, where the rest are answering)
           show(spot.set(0, q < CROWN + 1.8 ? 44 : 9, 0), dt, q < CROWN + 1.8 ? 0.5 : 1.1, 0.72);
           if (q > LET_GO) {
@@ -611,8 +616,10 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
           star.target.y += 0.16 * Math.abs(Math.sin(clock * 3.6));
           small.to = from2.copy(van.roof[1]);
         }
+        // (if you walked on before it could be said: this most of all)
+        once('ours', OURS, 6.5);
         once('ahead', 'It runs ahead, to find the car.', 5);
-        if (t > 6.5) once('after', 'And this time, somebody small runs after it.', 6);
+        if (t > 6.5 || s > carS - 2) once('after', 'And this time, somebody small runs after it.', 6);
         if (s > carS + 1) {
           // (and again, when you're nearly there: come on, come on)
           const again = s > carS + 13 ? 'call2' : 'call';

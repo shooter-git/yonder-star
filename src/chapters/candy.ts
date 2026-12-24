@@ -316,8 +316,8 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
         if (s > LANE[0] + 12) go('rolling');
       } else if (act === 'rolling') {
         // Behind the great peppermint, then on top of it, all the way down the lane.
-        if (wheelAt < s + 5) {
-          // (it catches the wheel up to just ahead of you, if you've passed it)
+        if (wheelAt < s + 5 && wheelAt < HOUSE - 9) {
+          // (it catches the wheel up to just ahead of you, if you've passed it; at the house it stops, however close you are)
           wheelAt = Math.max(wheelAt, s + 5);
           wheelSpeed = 1;
         }
@@ -353,7 +353,8 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
             // Turned toward it, if you aren't looking at something else: on a phone it's off to the side.
             if (!walker.lookedRecently(2.5)) walker.glideTo(Math.atan2(p.x - house.window.x, p.z - house.window.z) * 0.75 + walker.yaw * 0.25, 0.09, 2.2);
           }
-          if (s > HOUSE + 1.5) free();
+          // (out it comes as you go by, but not before you could have seen it was in there)
+          if (s > HOUSE + 1.5 && t > 4.5) free();
         }
       } else if (act === 'freed') {
         star.blush = Math.min(1, star.blush + dt * 1.4);

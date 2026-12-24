@@ -286,6 +286,9 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
   // --- What happens ---
   /** Each tree: when it began to light (music time, −1 not yet), and how far it's got. */
   const grown = TREES.map(() => ({ since: -1, step: -1, level: new Float32Array(STEPS), pulse: 0, next: 0 }));
+  /** When the last of the trees joined in (never, so far), and how long we've stood near the end waiting for it. */
+  let sang = Infinity;
+  let waited = 0;
   const stations = [...TREES.map((t, i) => ({ s: t.s, tree: i, sleeper: -1 })), ...SLEEPERS.map((z, i) => ({ s: z.s, tree: -1, sleeper: i }))].sort((a, b) => a.s - b.s);
   let stop = 0;
   let t = 0;
@@ -478,7 +481,14 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
         z.one.figure.wake(z.awake, z.on ? Math.exp(-z.t * 1.6) : 0);
         ctx.glow.setLevel(glows[TREES.length + i] as number, 0.12 + z.awake);
       });
-      if (!said.has('all') && grown.every((g) => g.step === STEPS - 1)) once('all', 'Six trees, one slow song.', 6);
+      if (!said.has('all') && grown.every((g) => g.step === STEPS - 1)) {
+        once('all', 'Six trees, one slow song.', 6);
+        sang = own;
+      }
+      // Walking with us, whatever the pace, we don't leave until all six are singing, and we've stood and listened a moment.
+      if (s > path.length - 12) waited += dt;
+      const listen = s > path.length - 12 && waited < 45 && own - sang < 6;
+      walker.linger += ((listen ? 0 : 1) - walker.linger) * (1 - Math.exp(-dt * 1.4));
 
       ctx.glow.moving.length = 0;
       ctx.glow.moving.push(star.glow);
