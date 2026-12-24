@@ -10,7 +10,7 @@ import { GlowField } from './glowfield.ts';
 import { LightPool } from './lights.ts';
 import { Post } from './post.ts';
 import { heightAt } from './terrain.ts';
-import { Walker } from './rig.ts';
+import { STROLL, Walker } from './rig.ts';
 import { flat, shared } from './shared.ts';
 import { Sky } from './sky.ts';
 import { SmallLight } from './smallLight.ts';
@@ -118,6 +118,18 @@ export class Engine {
     ui.setSound(sound, (v, done) => {
       applySound(v);
       if (done) void portal.save.personal.set('sound', v).catch(() => undefined);
+    });
+
+    // How fast "Walk with me" goes, kept the same way.
+    try {
+      const saved = await portal.save.personal.get<number>('pace');
+      if (typeof saved === 'number' && Number.isFinite(saved)) walker.autoSpeed = Math.max(STROLL.slowest, Math.min(STROLL.fastest, saved));
+    } catch {
+      // Nothing saved yet: a stroll.
+    }
+    ui.setPace(walker.autoSpeed, (v, done) => {
+      walker.autoSpeed = v;
+      if (done) void portal.save.personal.set('pace', v).catch(() => undefined);
     });
 
     this.ctx = {

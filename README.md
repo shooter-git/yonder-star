@@ -30,7 +30,8 @@ The story, chapter by chapter, is in [docs/STORY.md](docs/STORY.md).
 | VII | The Star Tunnel | Everything in here is a star, and one of them is hiding. Listen for it. |
 | VIII | The Lantern Field | Paper lanterns, all the way home. |
 
-Walk at your own pace, or let **Walk with me** walk for you. Letters you post stay on your device.
+Walk at your own pace, or let **Walk with me** walk for you, from a dawdle to striding out (in the
+settings, under the star in the corner). Letters you post stay on your device.
 With reduced motion switched on, the view keeps still and only the lights turn.
 
 ## The music
