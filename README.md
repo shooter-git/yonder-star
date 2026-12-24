@@ -82,9 +82,10 @@ piece was designed for this walk.
     ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)), trimmed and mixed for HO[LO];
   - [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) and the
     [Versilian Community Sample Library](https://github.com/sgossner/VCSL) by Versilian Studios, the
-    [FreePats](https://freepats.zenvoid.org) guitars, bass, accordion and upright piano, and Karoryfer
+    [FreePats](https://freepats.zenvoid.org) guitars, bass and upright piano, and Karoryfer
     Lecolds' [Swirly](https://github.com/sfzinstruments/karoryfer.swirly-drums) and
-    [Unruly Drums](https://github.com/sfzinstruments/karoryfer.unruly-drums) (all CC0);
+    [Unruly Drums](https://github.com/sfzinstruments/karoryfer.unruly-drums) and
+    [Meatbass](https://github.com/sfzinstruments/karoryfer.meatbass) (all CC0);
   - the [University of Iowa Musical Instrument Samples](https://theremin.music.uiowa.edu/MIS.html) and
     [Ethan Winer's](https://ethanwiner.com) instrument samples, both free to use;
   - HO[LO]'s own synthesizers, and commercial libraries played under licence and not included here.
