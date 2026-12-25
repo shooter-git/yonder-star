@@ -78,13 +78,10 @@ piece was designed for this walk.
 - Drawn with [three.js](https://threejs.org) (MIT).
 - Music composed, played and mixed in [HO[LO] Desk](https://github.com/shooter-git/holo-desk). Its
   instruments come from:
-  - [Greg Sullivan's E-Pianos](https://github.com/sfzinstruments/GregSullivan.E-Pianos), mapped by kinwie
-    ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)), trimmed and mixed for HO[LO];
   - [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) and the
     [Versilian Community Sample Library](https://github.com/sgossner/VCSL) by Versilian Studios, the
-    [FreePats](https://freepats.zenvoid.org) guitars, bass and upright piano, and Karoryfer
-    Lecolds' [Swirly](https://github.com/sfzinstruments/karoryfer.swirly-drums) and
-    [Unruly Drums](https://github.com/sfzinstruments/karoryfer.unruly-drums) and
+    [FreePats](https://freepats.zenvoid.org) guitars, and Karoryfer Lecolds'
+    [Swirly Drums](https://github.com/sfzinstruments/karoryfer.swirly-drums) and
     [Meatbass](https://github.com/sfzinstruments/karoryfer.meatbass) (all CC0);
   - the [University of Iowa Musical Instrument Samples](https://theremin.music.uiowa.edu/MIS.html) and
     [Ethan Winer's](https://ethanwiner.com) instrument samples, both free to use;
