@@ -216,9 +216,9 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
     const g = sweets.gumdrops[i];
     if (!g) return;
     sweets.ring(i);
-    // (on the music's next third of a beat: this song skips, long-short, and whatever you play fits)
+    // (on the music's next sixteenth, so whatever you play fits)
     const b = audio.beat();
-    if (b) audio.note('gumdrop', i % 10, b.began + Math.ceil((b.now - b.began) * 6) / 6, { volume, at: g.at });
+    if (b) audio.note('gumdrop', i % 10, b.began + Math.ceil((b.now - b.began) / 0.125) * 0.125, { volume, at: g.at });
     else void audio.sfxIndex('gumdrop', i % 10, { volume, at: g.at });
   };
   const free = () => {
