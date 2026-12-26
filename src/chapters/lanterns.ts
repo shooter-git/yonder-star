@@ -734,6 +734,7 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
         if (at < book.time) book.first();
         book.time = at;
         book.reading = true;
+        if (told < 0.8) book.ready(dt);
         book.group.scale.setScalar(0.1 + 0.34 * up * up * (3 - 2 * up));
         book.group.position.copy(star.group.position).lerp(van.lap, up * up * (3 - 2 * up));
         book.group.position.y += 0.006 * Math.sin(clock * 1.7);

@@ -1,44 +1,13 @@
-import { BoxGeometry, CanvasTexture, Color, Group, LinearFilter, type Material, Mesh, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace, Vector3 } from 'three';
-import { seeded } from '../engine/branches.ts';
+import { BoxGeometry, CanvasTexture, Color, Group, LinearFilter, type Material, Mesh, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace, type Texture, Vector3 } from 'three';
 import type { GlowLight } from '../engine/glowfield.ts';
 import { Lamps } from '../engine/lamps.ts';
-import { glowlit } from '../engine/shared.ts';
-import { HIGH, LONG, Pen, type Story, WIDE } from './cartoon.ts';
+import { glowlit, handed } from '../engine/shared.ts';
+import { LONG, Pen, STORIES, type Story } from './cartoon.ts';
+import { type Moment, paint, type Painted, PAPER, PH, PRINT, PW } from './pagePaint.ts';
 
-/** A page (m), and the two of them side by side as they're drawn (its own units). */
+/** A page (m). */
 const W = 0.42;
 const H = 0.58;
-const PW = 1024;
-const PH = 707;
-const INK = '#2b1f36';
-/** The picture on them, and the line of print under it. */
-const X0 = 22;
-const Y0 = 22;
-const K = (PW - 2 * X0) / WIDE;
-const PRINT = 662;
-
-/** What a line of print looks like when you can't read yet: loops, humps, and a dot now and then. */
-function squiggle(g: CanvasRenderingContext2D, x: number, y: number, long: number, seed: number, high = 13) {
-  const rand = seeded(seed);
-  g.beginPath();
-  g.moveTo(x, y);
-  while (long > 0) {
-    // a word of it
-    const n = 2 + Math.floor(rand() * 4);
-    for (let i = 0; i < n && long > 0; i++) {
-      const w = 11 + rand() * 9;
-      const tall = rand() < 0.22 ? 2 : 1;
-      if (rand() < 0.3) g.bezierCurveTo(x + w * 1.5, y - high * 1.6 * tall, x - w * 0.5, y - high * 1.6 * tall, x + w, y);
-      else g.quadraticCurveTo(x + w / 2, y - high * 1.9 * tall, x + w, y);
-      x += w;
-      long -= w;
-    }
-    x += 17;
-    long -= 17;
-    g.moveTo(x, y);
-  }
-  g.stroke();
-}
 
 const ease = (k: number) => {
   const c = Math.min(1, Math.max(0, k));
@@ -57,113 +26,145 @@ const texture = (c: HTMLCanvasElement) => {
   t.minFilter = LinearFilter;
   return t;
 };
-const lit = (map: CanvasTexture, shine: number) =>
+const lit = (map: Texture, shine: number) =>
   glowlit(new MeshStandardMaterial({ map, color: 0x808080, roughness: 1, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: shine }), { key: 'page', glow: 0.05 });
+
+/** A painter's thread that never answers is given up on after this long (s, of the walk's own time). */
+const PATIENCE = 3;
 
 /**
  * What's on a book's two open pages: its story, moving, with a line of squiggles under it, because that's what
  * print is until you can read. Two pictures of it are kept, the one now and the one before, for while a page
  * is turning. Whichever book is open uses them.
+ *
+ * The pictures are painted on a thread of their own (pagePainter.ts) and only shown here: a phone can't paint one
+ * and draw the walk in the same sixtieth of a second. Where a browser can't do that, they're painted here.
  */
 export class Pages {
   readonly now: MeshStandardMaterial;
   readonly before: MeshStandardMaterial;
-  readonly pen: Pen;
-  private readonly live: HTMLCanvasElement;
-  private readonly old: HTMLCanvasElement;
-  private readonly maps: CanvasTexture[];
+  /** How long ago somebody touched the page (s). */
+  poked = 9;
+  private readonly maps: [Texture, Texture];
+  private readonly high: number;
+  private painter: Worker | null = null;
+  /** How long the painter has had what it was last asked for (s), or -1: it has nothing to do. */
+  private waiting = -1;
+  /** Painting here instead: the pen, and the page before. */
+  private own: { pen: Pen; old: CanvasRenderingContext2D } | null = null;
+  private readonly starAt = { x: 0, y: 0 };
   private shown = '';
 
   /** `wide`: how many pixels across the two pages are drawn. `still`: a line that keeps to its place. */
   constructor(private readonly wide: number, private readonly still = false) {
-    const h = Math.round((wide * PH) / PW);
-    this.live = canvas(wide, h);
-    this.old = canvas(wide, h);
-    this.pen = new Pen(this.live.getContext('2d') as CanvasRenderingContext2D);
-    this.maps = [texture(this.live), texture(this.old)];
-    this.now = lit(this.maps[0] as CanvasTexture, 0.38);
-    this.before = lit(this.maps[1] as CanvasTexture, 0.38);
+    this.high = Math.round((wide * PH) / PW);
+    // (blank paper, until there's something on it)
+    const blank = canvas(wide, this.high);
+    const g = blank.getContext('2d') as CanvasRenderingContext2D;
+    g.fillStyle = PAPER;
+    g.fillRect(0, 0, wide, this.high);
+    const map = () => {
+      const m = texture(blank);
+      // A finished picture can't be turned over on its way in, as three does with others: read it the other way up.
+      m.flipY = false;
+      m.repeat.set(1, -1);
+      m.offset.set(0, 1);
+      return m;
+    };
+    this.maps = [map(), map()];
+    this.now = lit(this.maps[0], 0.38);
+    this.before = lit(this.maps[1], 0.38);
+    try {
+      if (typeof OffscreenCanvas === 'undefined') return;
+      this.painter = new Worker(new URL('./pagePainter.ts', import.meta.url), { type: 'module' });
+      this.painter.onmessage = (e: MessageEvent<Painted>) => {
+        const { data } = e;
+        if (!data.picture) return this.paintHere();
+        if (!this.painter) return data.picture.close();
+        this.waiting = -1;
+        this.starAt.x = data.x;
+        this.starAt.y = data.y;
+        this.show(0, data.picture);
+      };
+      this.painter.onerror = (e) => {
+        e.preventDefault();
+        this.paintHere();
+      };
+      this.painter.onmessageerror = () => this.paintHere();
+    } catch {
+      this.painter = null;
+    }
+  }
+
+  /** The painter can't: from now on they're painted here. */
+  private paintHere() {
+    this.painter?.terminate();
+    this.painter = null;
+    this.waiting = -1;
+    this.shown = '';
+  }
+
+  /** Puts a picture on a page, and lets go of the one that was there unless the other page has it. */
+  private show(i: 0 | 1, picture: ImageBitmap | HTMLCanvasElement) {
+    const m = this.maps[i];
+    const was = m.image as ImageBitmap | HTMLCanvasElement;
+    m.image = picture;
+    m.needsUpdate = true;
+    handed.over = true;
+    if (was !== picture && was !== this.maps[1 - i]?.image && 'close' in was) was.close();
   }
 
   /** Keeps what's there as the page that's about to turn. */
   keep() {
-    (this.old.getContext('2d') as CanvasRenderingContext2D).drawImage(this.live, 0, 0);
-    (this.maps[1] as CanvasTexture).needsUpdate = true;
+    if (this.own) {
+      this.own.old.drawImage(this.own.pen.g.canvas, 0, 0);
+      this.show(1, this.own.old.canvas);
+    } else this.show(1, this.maps[0].image as ImageBitmap | HTMLCanvasElement);
   }
 
-  /** Draws the story as it is at a moment, if it has changed since: a dozen times a second is plenty. */
-  draw(story: Story, t: number, word: number) {
-    const key = `${story.title} ${Math.floor(t * 12)} ${this.pen.poked < 0.9 ? this.pen.poked.toFixed(2) : ''} ${word.toFixed(2)}`;
+  /** Has the story drawn as it is at a moment, if it has changed since: a dozen times a second is plenty. */
+  draw(story: Story, t: number, word: number, dt: number) {
+    if (this.waiting >= 0) {
+      this.waiting += dt;
+      if (this.waiting < PATIENCE) return;
+      this.paintHere();
+    }
+    const key = `${story.title} ${Math.floor(t * 12)} ${this.poked < 0.9 ? this.poked.toFixed(2) : ''} ${word.toFixed(2)}`;
     if (key === this.shown) return;
     this.shown = key;
-    const { g } = this.pen;
-    g.setTransform(this.wide / PW, 0, 0, this.wide / PW, 0, 0);
-    g.lineCap = g.lineJoin = 'round';
-    g.globalAlpha = 1;
-    g.fillStyle = '#efe1c0';
-    g.fillRect(0, 0, PW, PH);
-    g.save();
-    g.translate(X0, Y0);
-    g.scale(K, K);
-    // The picture's edges are a little rough, as if it had been painted up to them.
-    const rand = seeded(5);
-    g.beginPath();
-    for (let i = 0; i < 40; i++) g.lineTo((i / 40) * WIDE, rand() * 5);
-    for (let i = 0; i < 24; i++) g.lineTo(WIDE - rand() * 5, (i / 24) * HIGH);
-    for (let i = 0; i < 40; i++) g.lineTo(WIDE - (i / 40) * WIDE, HIGH - rand() * 5);
-    for (let i = 0; i < 24; i++) g.lineTo(rand() * 5, HIGH - (i / 24) * HIGH);
-    g.closePath();
-    g.clip();
-    this.pen.begin(t, this.still);
-    story.draw(this.pen, t);
-    g.restore();
-    // The print; and, at the end, the one word of it that isn't squiggles any more.
-    const part = story.turns.filter((x) => t >= x).length;
-    g.strokeStyle = INK;
-    g.lineWidth = 4.2;
-    squiggle(g, 70, PRINT, 250, 11 + part * 7);
-    squiggle(g, 704, PRINT, 240, 31 + part * 7);
-    if (word < 1) {
-      g.globalAlpha = 1 - ease(word * 1.7);
-      squiggle(g, 556, PRINT, 110, 41 + part * 7);
-      g.globalAlpha = 1;
+    if (this.painter) {
+      this.waiting = 0;
+      this.painter.postMessage({ story: STORIES.indexOf(story), t, word, poked: this.poked, wide: this.wide, still: this.still } satisfies Moment);
+      return;
     }
-    squiggle(g, 374, PRINT, 96, 51 + part * 7);
-    if (word > 0.3) {
-      g.save();
-      g.translate(600, PRINT - 12);
-      g.scale(1 + 0.25 * Math.sin(Math.PI * ease(word)), 1 + 0.25 * Math.sin(Math.PI * ease(word)));
-      g.globalAlpha = ease(word * 1.6 - 0.5);
-      g.fillStyle = '#8f1500';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.font = "700 66px Georgia, 'Times New Roman', serif";
-      // (a longer word is set a little smaller, to sit between the squiggles)
-      const fit = Math.min(1, 158 / g.measureText(story.word).width);
-      g.scale(fit, fit);
-      g.fillText(story.word, 0, 0);
-      g.restore();
+    if (!this.own) {
+      const page = () => canvas(this.wide, this.high).getContext('2d') as CanvasRenderingContext2D;
+      this.own = { pen: new Pen(page()), old: page() };
     }
-    // The fold down the middle.
-    const fold = g.createLinearGradient(PW / 2 - 46, 0, PW / 2 + 46, 0);
-    fold.addColorStop(0, 'rgba(40,22,40,0)');
-    fold.addColorStop(0.5, 'rgba(40,22,40,0.34)');
-    fold.addColorStop(1, 'rgba(40,22,40,0)');
-    g.fillStyle = fold;
-    g.fillRect(PW / 2 - 46, 0, 92, PH);
-    (this.maps[0] as CanvasTexture).needsUpdate = true;
+    const { pen } = this.own;
+    pen.poked = this.poked;
+    paint(pen, story, t, word, this.wide, this.still);
+    this.starAt.x = pen.starAt.x;
+    this.starAt.y = pen.starAt.y;
+    this.show(0, pen.g.canvas);
   }
 
   /** Where the Star is in the picture: across the open book and up it (m, from the middle of it). */
   star(out: Vector3): Vector3 {
     const s = PW / this.wide;
-    return out.set(((this.pen.starAt.x * s) / PW - 0.5) * 2 * W, (0.5 - (this.pen.starAt.y * s) / PH) * H, 0.02);
+    return out.set(((this.starAt.x * s) / PW - 0.5) * 2 * W, (0.5 - (this.starAt.y * s) / PH) * H, 0.02);
   }
 
   dispose() {
+    this.painter?.terminate();
+    this.painter = null;
     this.now.dispose();
     this.before.dispose();
-    for (const m of this.maps) m.dispose();
+    for (const m of this.maps) {
+      m.dispose();
+      const image = m.image as ImageBitmap | HTMLCanvasElement;
+      if ('close' in image) image.close();
+    }
   }
 }
 
@@ -267,16 +268,20 @@ export class StarBook {
     this.reading = false;
   }
 
+  /** Has its first page painted, before it's opened. */
+  ready(dt: number) {
+    this.pages.draw(this.story, 0, 0, dt);
+  }
+
   /** Somebody has touched the page. */
   poke() {
-    this.pages.pen.poked = 0;
+    this.pages.poked = 0;
   }
 
   /** Draws what's on its pages, and moves its paper. True when a page has just begun to turn. */
   update(dt: number): boolean {
     this.hinge.rotation.y = Math.PI * (1 - ease(this.open)) + 0.1 * ease(this.open);
-    const { pen } = this.pages;
-    pen.poked = Math.min(9, pen.poked + dt);
+    this.pages.poked = Math.min(9, this.pages.poked + dt);
     let turned = false;
     if (this.open > 0.02) {
       const part = this.story.turns.filter((x) => this.time >= x).length;
@@ -288,7 +293,7 @@ export class StarBook {
           this.turning = 0;
         }
       }
-      this.pages.draw(this.story, Math.min(this.time, LONG + 2), this.word);
+      this.pages.draw(this.story, Math.min(this.time, LONG + 2), this.word, dt);
     }
     if (this.turning >= 0) {
       this.turning = Math.min(1, this.turning + dt / 0.95);
