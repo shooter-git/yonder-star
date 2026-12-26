@@ -364,6 +364,8 @@ export async function build(ctx: ChapterContext): Promise<Chapter> {
       else if (walker.auto && told > 6.5 && read.size) next('closing');
     } else if (tale === 'taking') {
       star.target.copy(book.group.position).y += 0.42;
+      // (once the last one's shut)
+      if (told > 0.9) book.ready(dt);
       if (told > 1.5) next('opening');
     } else if (tale === 'opening') {
       // (the first of them the wrong way up, to begin with)

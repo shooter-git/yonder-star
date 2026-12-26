@@ -11,7 +11,7 @@ import { LightPool } from './lights.ts';
 import { Post } from './post.ts';
 import { heightAt } from './terrain.ts';
 import { STROLL, Walker } from './rig.ts';
-import { flat, shared } from './shared.ts';
+import { flat, handed, shared } from './shared.ts';
 import { Sky } from './sky.ts';
 import { SmallLight } from './smallLight.ts';
 import { Star } from './star.ts';
@@ -212,6 +212,16 @@ export class Engine {
     portal.onExit(() => {
       void portal.save.personal.set('progress', this.progress).catch(() => undefined);
     });
+
+    // How sharply everything is drawn follows how long frames take, but not the ones that had a new page to
+    // take in: drawing the rest more softly wouldn't make those any shorter.
+    const { resolution } = this.stage;
+    const judge = resolution.frame.bind(resolution);
+    resolution.frame = (ms, now) => {
+      const skip = handed.over;
+      handed.over = false;
+      return !skip && judge(ms, now);
+    };
 
     let padA = false;
     this.stage.loop((dt) => {

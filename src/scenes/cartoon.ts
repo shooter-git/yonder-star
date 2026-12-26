@@ -57,7 +57,8 @@ export class Pen {
   readonly starAt = { x: 0, y: 0 };
   private n = 0;
 
-  constructor(readonly g: G) {}
+  /** `sheet`: another canvas as big as this one, for cutting things out on (see cut). */
+  constructor(public g: G, private readonly sheet: G | null = null) {}
 
   begin(t: number, still: boolean) {
     this.boil = still ? 0 : Math.floor(t * 7) % 997;
@@ -78,6 +79,45 @@ export class Pen {
     if (o.sx !== undefined || o.sy !== undefined) g.scale(o.sx ?? 1, o.sy ?? 1);
     if (o.alpha !== undefined) g.globalAlpha *= o.alpha;
     draw();
+    g.restore();
+  }
+
+  /**
+   * Draws only inside a shape. A canvas on a thread of its own clips with a hard, jagged edge in Chrome, so there
+   * it's drawn on another sheet, cut out with a soft one, and laid down.
+   */
+  cut(shape: (g: G) => void, draw: () => void) {
+    const { g, sheet } = this;
+    // (something cut out of what's being cut out: the ordinary way)
+    if (!sheet || g === sheet) {
+      g.save();
+      g.beginPath();
+      shape(g);
+      g.clip();
+      draw();
+      g.restore();
+      return;
+    }
+    const { width, height } = sheet.canvas;
+    sheet.save();
+    sheet.setTransform(1, 0, 0, 1, 0, 0);
+    sheet.clearRect(0, 0, width, height);
+    sheet.setTransform(g.getTransform());
+    sheet.lineCap = g.lineCap;
+    sheet.lineJoin = g.lineJoin;
+    this.g = sheet;
+    draw();
+    this.g = g;
+    sheet.globalAlpha = 1;
+    sheet.globalCompositeOperation = 'destination-in';
+    sheet.fillStyle = '#000';
+    sheet.beginPath();
+    shape(sheet);
+    sheet.fill();
+    sheet.restore();
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(sheet.canvas, 0, 0);
     g.restore();
   }
 
@@ -304,12 +344,10 @@ function sleepyMoon(p: Pen, t: number, x: number, y: number, r: number, o: MoonP
   }
   p.at(x, y, { turn: o.turn ?? 0 }, () => {
     p.oval(0, 0, r, r, '#fdeeba', { line: 5, ink: '#b8954e' });
-    p.g.save();
-    p.g.beginPath();
-    p.g.arc(0, 0, r - 2, 0, TAU);
-    p.g.clip();
-    p.oval(-r * 0.5, r * 0.12, r * 1.16, r * 1.24, 'rgba(255,250,226,0.5)', { line: 0 });
-    p.g.restore();
+    p.cut(
+      (g) => g.arc(0, 0, r - 2, 0, TAU),
+      () => p.oval(-r * 0.5, r * 0.12, r * 1.16, r * 1.24, 'rgba(255,250,226,0.5)', { line: 0 }),
+    );
     for (const [a, b, c] of [[-0.56, -0.44, 0.13], [0.6, 0.38, 0.15], [-0.46, 0.6, 0.1], [0.42, -0.62, 0.09]] as const) p.oval(a * r, b * r, c * r, c * r * 0.85, 'rgba(214,178,104,0.5)', { line: 0 });
     for (const e of [-1, 1]) p.oval(e * r * 0.52, r * 0.2, r * 0.15, r * 0.1, 'rgba(244,132,112,0.5)', { line: 0 });
     const open = (o.open ?? 1) * wink(t, 0.1);
@@ -572,13 +610,13 @@ function kitchen(p: Pen, t: number, gold = 0) {
   for (let i = 0; i < 13; i++) p.line([[i * 84 - 8, -10], [i * 84 - 4, 440]], 'rgba(255,222,170,0.16)', 16);
   // A window with snow going past it.
   p.shape([[566, 64], [748, 60], [750, 236], [568, 238]], '#1d2a66', { soft: false, line: 13, ink: '#f4e2be' });
-  p.g.save();
-  p.g.beginPath();
-  p.g.rect(574, 70, 168, 160);
-  p.g.clip();
-  p.shape([[560, 240], [560, 206], [620, 190], [690, 208], [760, 194], [760, 240]], '#dfe6ff', { line: 0 });
-  for (let i = 0; i < 16; i++) p.oval(576 + ((i * 53 + 9 * Math.sin(t + i)) % 168), 66 + ((i * 41 + t * 26) % 170), 3.4, 3.4, '#f4f6ff', { line: 0 });
-  p.g.restore();
+  p.cut(
+    (g) => g.rect(574, 70, 168, 160),
+    () => {
+      p.shape([[560, 240], [560, 206], [620, 190], [690, 208], [760, 194], [760, 240]], '#dfe6ff', { line: 0 });
+      for (let i = 0; i < 16; i++) p.oval(576 + ((i * 53 + 9 * Math.sin(t + i)) % 168), 66 + ((i * 41 + t * 26) % 170), 3.4, 3.4, '#f4f6ff', { line: 0 });
+    },
+  );
   p.line([[657, 62], [658, 236]], '#f4e2be', 8);
   p.line([[568, 150], [748, 149]], '#f4e2be', 8);
   // Bulbs along the top; a shelf with what you need on it.
@@ -833,12 +871,12 @@ const cookies: Story = {
         p.g.save();
         p.g.translate(x, y);
         p.g.rotate(e * 0.24 * snap);
-        p.g.beginPath();
-        if (e < 0) for (const [a, b] of [[4, -90], [-6, -40], [6, -8], [-7, 26], [3, 90], [-100, 90], [-100, -90]] as Pt[]) p.g.lineTo(a, b);
-        else for (const [a, b] of [[4, -90], [-6, -40], [6, -8], [-7, 26], [3, 90], [100, 90], [100, -90]] as Pt[]) p.g.lineTo(a, b);
-        p.g.closePath();
-        p.g.clip();
-        cookie(p, 'star', 0, 0, 58, { iced: 1 });
+        const half = (g: G) => {
+          if (e < 0) for (const [a, b] of [[4, -90], [-6, -40], [6, -8], [-7, 26], [3, 90], [-100, 90], [-100, -90]] as Pt[]) g.lineTo(a, b);
+          else for (const [a, b] of [[4, -90], [-6, -40], [6, -8], [-7, 26], [3, 90], [100, 90], [100, -90]] as Pt[]) g.lineTo(a, b);
+          g.closePath();
+        };
+        p.cut(half, () => cookie(p, 'star', 0, 0, 58, { iced: 1 }));
         p.g.restore();
         // (bites, from the outside in)
         if (eaten > 0) for (let i = 0; i < 3; i++) {
@@ -1139,20 +1177,20 @@ function bedroom(p: Pen, t: number, dark: number, sky: () => void) {
   p.oval(520, 566, 430, 34, '#b06a86', { line: 5 });
   p.oval(520, 564, 380, 25, '#e0a0ac', { line: 0 });
   // The window.
-  const { g } = p;
-  g.save();
-  g.beginPath();
-  g.rect(52, 62, 196, 196);
-  g.clip();
-  const c = g.createLinearGradient(0, 60, 0, 260);
-  c.addColorStop(0, '#101c50');
-  c.addColorStop(1, '#2f3f86');
-  g.fillStyle = c;
-  g.fillRect(50, 60, 200, 200);
-  for (let i = 0; i < 12; i++) p.oval(60 + ((i * 67) % 180), 72 + ((i * 41) % 130), 2.4, 2.4, `rgba(255,244,205,${0.5 + 0.4 * Math.sin(t * 2 + i)})`, { line: 0 });
-  sky();
-  p.shape([[40, 270], [40, 232], [110, 216], [180, 234], [260, 214], [260, 270]], '#dfe6ff', { line: 0 });
-  g.restore();
+  p.cut(
+    (g) => g.rect(52, 62, 196, 196),
+    () => {
+      const { g } = p;
+      const c = g.createLinearGradient(0, 60, 0, 260);
+      c.addColorStop(0, '#101c50');
+      c.addColorStop(1, '#2f3f86');
+      g.fillStyle = c;
+      g.fillRect(50, 60, 200, 200);
+      for (let i = 0; i < 12; i++) p.oval(60 + ((i * 67) % 180), 72 + ((i * 41) % 130), 2.4, 2.4, `rgba(255,244,205,${0.5 + 0.4 * Math.sin(t * 2 + i)})`, { line: 0 });
+      sky();
+      p.shape([[40, 270], [40, 232], [110, 216], [180, 234], [260, 214], [260, 270]], '#dfe6ff', { line: 0 });
+    },
+  );
   p.shape([[50, 60], [250, 58], [252, 260], [48, 262]], null, { soft: false, line: 13, ink: '#f4e2be' });
   p.line([[150, 60], [150, 260]], '#f4e2be', 7);
   p.shape([[26, 44], [54, 40], [66, 150], [40, 276], [18, 274]], '#d8748a', { line: 5 });

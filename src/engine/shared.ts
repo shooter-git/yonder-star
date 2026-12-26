@@ -20,6 +20,12 @@ export const flat = new DataTexture(new Uint16Array(1), 1, 1, RedFormat, HalfFlo
 flat.needsUpdate = true;
 
 /**
+ * Set by whatever has just given the graphics chip a whole new picture to take in: the time that frame takes says
+ * nothing about how sharply the rest can be drawn (see engine.ts).
+ */
+export const handed = { over: false };
+
+/**
  * Uniforms every material shares (the same objects, so setting one updates them all): the glow
  * field, the fog, and the time.
  */
